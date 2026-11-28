@@ -1,0 +1,1909 @@
+{
+  "pass": false,
+  "diffPercent": 13.504,
+  "mismatched": 91436,
+  "total": 677120,
+  "limit": 6,
+  "threshold": 0.05,
+  "gates": [
+    {
+      "id": "pixelmatch",
+      "label": "pixelmatch th 0.05 불일치 %",
+      "value": 13.5037,
+      "op": "<=",
+      "limit": 6,
+      "hard": true,
+      "pass": false
+    },
+    {
+      "id": "ssim",
+      "label": "SSIM(컬러)",
+      "value": 0.9318,
+      "op": ">=",
+      "limit": 0.92,
+      "hard": true,
+      "pass": true
+    },
+    {
+      "id": "deltaEMean",
+      "label": "deltaE2000 평균",
+      "value": 3.1449,
+      "op": "<=",
+      "limit": 2,
+      "hard": false,
+      "pass": false
+    },
+    {
+      "id": "deltaEP95",
+      "label": "deltaE2000 p95",
+      "value": 8.4657,
+      "op": "<=",
+      "limit": 5,
+      "hard": false,
+      "pass": false
+    },
+    {
+      "id": "bigDiff",
+      "label": "ΔRGB 16 초과 픽셀 %",
+      "value": 14.3391,
+      "op": "<=",
+      "limit": 2,
+      "hard": false,
+      "pass": false
+    },
+    {
+      "id": "edgeIoU",
+      "label": "에지 IoU",
+      "value": 0.092,
+      "op": ">=",
+      "limit": 0.6,
+      "hard": false,
+      "pass": false
+    }
+  ],
+  "hardGates": [
+    {
+      "id": "pixelmatch",
+      "label": "pixelmatch th 0.05 불일치 %",
+      "value": 13.5037,
+      "op": "<=",
+      "limit": 6,
+      "hard": true,
+      "pass": false
+    },
+    {
+      "id": "ssim",
+      "label": "SSIM(컬러)",
+      "value": 0.9318,
+      "op": ">=",
+      "limit": 0.92,
+      "hard": true,
+      "pass": true
+    }
+  ],
+  "informational": [
+    {
+      "id": "deltaEMean",
+      "label": "deltaE2000 평균",
+      "value": 3.1449,
+      "op": "<=",
+      "limit": 2,
+      "hard": false,
+      "pass": false
+    },
+    {
+      "id": "deltaEP95",
+      "label": "deltaE2000 p95",
+      "value": 8.4657,
+      "op": "<=",
+      "limit": 5,
+      "hard": false,
+      "pass": false
+    },
+    {
+      "id": "bigDiff",
+      "label": "ΔRGB 16 초과 픽셀 %",
+      "value": 14.3391,
+      "op": "<=",
+      "limit": 2,
+      "hard": false,
+      "pass": false
+    },
+    {
+      "id": "edgeIoU",
+      "label": "에지 IoU",
+      "value": 0.092,
+      "op": ">=",
+      "limit": 0.6,
+      "hard": false,
+      "pass": false
+    }
+  ],
+  "metrics": {
+    "deltaEMean": 3.145,
+    "deltaEP95": 8.466,
+    "bigDiffPercent": 14.339,
+    "ssim": 0.932,
+    "ssimRaw": 0.904,
+    "edgeIoU": 0.092,
+    "pixelmatchPercent": 13.504
+  },
+  "layers": [
+    {
+      "id": "edges",
+      "name": "윤곽",
+      "image": "layers/1-edges.png",
+      "score": {
+        "edgeIoU": 0.09198429657605725,
+        "recall": 0.15229357798165138,
+        "precision": 0.18790064102564102,
+        "targetEdgePx": 5995,
+        "resultEdgePx": 4992
+      },
+      "severity": 6.523,
+      "pass": false
+    },
+    {
+      "id": "brightness",
+      "name": "밝기",
+      "image": "layers/2-brightness.png",
+      "score": {
+        "meanAbsL": 2.247760543390045,
+        "biasL": -0.5472239355750326,
+        "highlightIoU": 0.704522284175152,
+        "shadowIoU": 0.7351818158521898,
+        "highlightL": {
+          "target": 89.14358520507812,
+          "result": 88.55394744873047
+        },
+        "shadowL": {
+          "target": 29.326148986816406,
+          "result": 30.889799118041992
+        }
+      },
+      "severity": 1.873,
+      "pass": false
+    },
+    {
+      "id": "hue",
+      "name": "색조",
+      "image": "layers/3-hue.png",
+      "score": {
+        "meanDeltaAB": 3.72429093347523,
+        "p95DeltaAB": 15.472452163696289,
+        "chromaBias": -2.053051251665776
+      },
+      "severity": 2.21,
+      "pass": false
+    },
+    {
+      "id": "sharpness",
+      "name": "선명도·질감",
+      "image": "layers/4-sharpness.png",
+      "score": {
+        "lapVarRatio": 1.7297261269149928,
+        "acutanceRatio": 1.0774457902810903,
+        "lapVar": {
+          "target": 1.5247852741026136,
+          "result": 2.637460926550529
+        }
+      },
+      "severity": 1.081,
+      "pass": false
+    },
+    {
+      "id": "coarse",
+      "name": "큰 덩어리",
+      "image": "layers/5-coarse.png",
+      "score": {
+        "blurDeltaEMean": 2.4786527821044166,
+        "blurDeltaEP95": 6.8328938484191895,
+        "paletteShareTV": 0.02656179656259104,
+        "paletteMatchDE": 3.1645702975972334,
+        "palette": [
+          {
+            "rgb": [
+              96,
+              73,
+              63
+            ],
+            "name": "갈색",
+            "shareTarget": 0.646,
+            "shareResult": 0.655,
+            "nearestResultDE": 1.33
+          },
+          {
+            "rgb": [
+              250,
+              215,
+              164
+            ],
+            "name": "크림",
+            "shareTarget": 0.177,
+            "shareResult": 0.191,
+            "nearestResultDE": 3.75
+          },
+          {
+            "rgb": [
+              35,
+              17,
+              13
+            ],
+            "name": "짙은 갈색",
+            "shareTarget": 0.067,
+            "shareResult": 0.064,
+            "nearestResultDE": 1.77
+          },
+          {
+            "rgb": [
+              174,
+              178,
+              169
+            ],
+            "name": "회색",
+            "shareTarget": 0.046,
+            "shareResult": 0.05,
+            "nearestResultDE": 16.94
+          },
+          {
+            "rgb": [
+              221,
+              139,
+              51
+            ],
+            "name": "주황",
+            "shareTarget": 0.035,
+            "shareResult": 0.013,
+            "nearestResultDE": 12.85
+          },
+          {
+            "rgb": [
+              129,
+              46,
+              15
+            ],
+            "name": "진한 주황/갈색",
+            "shareTarget": 0.029,
+            "shareResult": 0.027,
+            "nearestResultDE": 10.37
+          }
+        ]
+      },
+      "severity": 2.066,
+      "pass": false
+    }
+  ],
+  "grid": {
+    "rows": 10,
+    "cols": 8,
+    "image": "layers/6-grid.png",
+    "worst": [
+      {
+        "row": 5,
+        "col": 5,
+        "deltaE": 9.86,
+        "dominant": "hue"
+      },
+      {
+        "row": 5,
+        "col": 4,
+        "deltaE": 9.36,
+        "dominant": "hue"
+      },
+      {
+        "row": 4,
+        "col": 6,
+        "deltaE": 8.2,
+        "dominant": "brightness"
+      }
+    ],
+    "cells": [
+      {
+        "row": 1,
+        "col": 1,
+        "deltaE": 1.843,
+        "absDL": 1.775,
+        "deltaAB": 1.097,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.99,
+        "target": [
+          87,
+          63,
+          54
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "deltaE": 1.153,
+        "absDL": 0.441,
+        "deltaAB": 1.043,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          91,
+          68,
+          59
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "sharpness"
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "deltaE": 1.423,
+        "absDL": 0.957,
+        "deltaAB": 1.11,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.996,
+        "target": [
+          93,
+          70,
+          61
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 1,
+        "col": 4,
+        "deltaE": 1.638,
+        "absDL": 1.362,
+        "deltaAB": 1.148,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.995,
+        "target": [
+          94,
+          71,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 1,
+        "col": 5,
+        "deltaE": 1.658,
+        "absDL": 1.499,
+        "deltaAB": 1.091,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.995,
+        "target": [
+          95,
+          71,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 1,
+        "col": 6,
+        "deltaE": 1.533,
+        "absDL": 1.054,
+        "deltaAB": 1.19,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.996,
+        "target": [
+          94,
+          70,
+          61
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 1,
+        "col": 7,
+        "deltaE": 1.439,
+        "absDL": 0.514,
+        "deltaAB": 1.316,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          92,
+          68,
+          59
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "sharpness"
+      },
+      {
+        "row": 1,
+        "col": 8,
+        "deltaE": 1.541,
+        "absDL": 1.104,
+        "deltaAB": 1.122,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.991,
+        "target": [
+          89,
+          65,
+          56
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 2,
+        "col": 1,
+        "deltaE": 1.286,
+        "absDL": 0.45,
+        "deltaAB": 1.18,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.995,
+        "target": [
+          92,
+          68,
+          59
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "sharpness"
+      },
+      {
+        "row": 2,
+        "col": 2,
+        "deltaE": 1.613,
+        "absDL": 1.352,
+        "deltaAB": 1.122,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.996,
+        "target": [
+          94,
+          71,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 2,
+        "col": 3,
+        "deltaE": 2.819,
+        "absDL": 2.869,
+        "deltaAB": 1.709,
+        "edgeMismatch": 0.847,
+        "sharpRatio": 1.263,
+        "target": [
+          96,
+          72,
+          62
+        ],
+        "result": [
+          89,
+          67,
+          56
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 2,
+        "col": 4,
+        "deltaE": 2.636,
+        "absDL": 2.593,
+        "deltaAB": 1.524,
+        "edgeMismatch": 0.746,
+        "sharpRatio": 1.37,
+        "target": [
+          89,
+          68,
+          59
+        ],
+        "result": [
+          84,
+          63,
+          53
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 2,
+        "col": 5,
+        "deltaE": 2.959,
+        "absDL": 2.366,
+        "deltaAB": 1.967,
+        "edgeMismatch": 0.705,
+        "sharpRatio": 1.043,
+        "target": [
+          90,
+          73,
+          66
+        ],
+        "result": [
+          88,
+          69,
+          60
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 2,
+        "col": 6,
+        "deltaE": 2.529,
+        "absDL": 2.137,
+        "deltaAB": 1.639,
+        "edgeMismatch": 0.321,
+        "sharpRatio": 1.371,
+        "target": [
+          97,
+          78,
+          71
+        ],
+        "result": [
+          93,
+          75,
+          65
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 2,
+        "col": 7,
+        "deltaE": 1.768,
+        "absDL": 1.511,
+        "deltaAB": 1.204,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.997,
+        "target": [
+          95,
+          71,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 2,
+        "col": 8,
+        "deltaE": 1.362,
+        "absDL": 0.509,
+        "deltaAB": 1.217,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.996,
+        "target": [
+          92,
+          68,
+          59
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "sharpness"
+      },
+      {
+        "row": 3,
+        "col": 1,
+        "deltaE": 1.526,
+        "absDL": 1.009,
+        "deltaAB": 1.183,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          94,
+          70,
+          61
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 3,
+        "col": 2,
+        "deltaE": 4.212,
+        "absDL": 3.021,
+        "deltaAB": 6.097,
+        "edgeMismatch": 0.701,
+        "sharpRatio": 0.985,
+        "target": [
+          108,
+          73,
+          56
+        ],
+        "result": [
+          99,
+          70,
+          55
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 3,
+        "col": 3,
+        "deltaE": 4.619,
+        "absDL": 3.563,
+        "deltaAB": 5.406,
+        "edgeMismatch": 0.982,
+        "sharpRatio": 1.081,
+        "target": [
+          43,
+          15,
+          7
+        ],
+        "result": [
+          45,
+          18,
+          11
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 3,
+        "col": 4,
+        "deltaE": 3.008,
+        "absDL": 2.096,
+        "deltaAB": 2.643,
+        "edgeMismatch": 1,
+        "sharpRatio": 1.07,
+        "target": [
+          23,
+          9,
+          6
+        ],
+        "result": [
+          28,
+          12,
+          7
+        ],
+        "dominant": "edges"
+      },
+      {
+        "row": 3,
+        "col": 5,
+        "deltaE": 4.857,
+        "absDL": 4.723,
+        "deltaAB": 3.135,
+        "edgeMismatch": 1,
+        "sharpRatio": 0.812,
+        "target": [
+          44,
+          38,
+          39
+        ],
+        "result": [
+          56,
+          48,
+          46
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 3,
+        "col": 6,
+        "deltaE": 7.786,
+        "absDL": 3.236,
+        "deltaAB": 7.456,
+        "edgeMismatch": 0.822,
+        "sharpRatio": 0.959,
+        "target": [
+          121,
+          145,
+          147
+        ],
+        "result": [
+          137,
+          144,
+          140
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 3,
+        "col": 7,
+        "deltaE": 3.297,
+        "absDL": 2.607,
+        "deltaAB": 1.909,
+        "edgeMismatch": 0.598,
+        "sharpRatio": 2.824,
+        "target": [
+          126,
+          111,
+          101
+        ],
+        "result": [
+          121,
+          105,
+          95
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 3,
+        "col": 8,
+        "deltaE": 1.581,
+        "absDL": 1.223,
+        "deltaAB": 1.15,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.995,
+        "target": [
+          94,
+          70,
+          61
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 4,
+        "col": 1,
+        "deltaE": 1.741,
+        "absDL": 1.644,
+        "deltaAB": 1.167,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.995,
+        "target": [
+          95,
+          71,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 4,
+        "col": 2,
+        "deltaE": 7.167,
+        "absDL": 4.624,
+        "deltaAB": 13.36,
+        "edgeMismatch": 0.908,
+        "sharpRatio": 0.874,
+        "target": [
+          129,
+          70,
+          41
+        ],
+        "result": [
+          118,
+          74,
+          50
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 4,
+        "col": 3,
+        "deltaE": 3.892,
+        "absDL": 2.309,
+        "deltaAB": 5.089,
+        "edgeMismatch": 1,
+        "sharpRatio": 1.068,
+        "target": [
+          47,
+          8,
+          2
+        ],
+        "result": [
+          49,
+          14,
+          4
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 4,
+        "col": 4,
+        "deltaE": 3.841,
+        "absDL": 2.289,
+        "deltaAB": 4.064,
+        "edgeMismatch": 1,
+        "sharpRatio": 1.021,
+        "target": [
+          32,
+          8,
+          5
+        ],
+        "result": [
+          37,
+          13,
+          4
+        ],
+        "dominant": "edges"
+      },
+      {
+        "row": 4,
+        "col": 5,
+        "deltaE": 4.512,
+        "absDL": 4.341,
+        "deltaAB": 3.33,
+        "edgeMismatch": 1,
+        "sharpRatio": 0.622,
+        "target": [
+          55,
+          38,
+          34
+        ],
+        "result": [
+          65,
+          48,
+          40
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 4,
+        "col": 6,
+        "deltaE": 8.202,
+        "absDL": 3.845,
+        "deltaAB": 7.135,
+        "edgeMismatch": 0.814,
+        "sharpRatio": 0.374,
+        "target": [
+          121,
+          135,
+          136
+        ],
+        "result": [
+          139,
+          139,
+          132
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 4,
+        "col": 7,
+        "deltaE": 3.468,
+        "absDL": 1.778,
+        "deltaAB": 2.522,
+        "edgeMismatch": 0.418,
+        "sharpRatio": 1.62,
+        "target": [
+          159,
+          150,
+          139
+        ],
+        "result": [
+          159,
+          146,
+          133
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 4,
+        "col": 8,
+        "deltaE": 1.867,
+        "absDL": 1.876,
+        "deltaAB": 1.02,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.996,
+        "target": [
+          95,
+          72,
+          63
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 5,
+        "col": 1,
+        "deltaE": 1.94,
+        "absDL": 1.82,
+        "deltaAB": 1.383,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.997,
+        "target": [
+          95,
+          72,
+          63
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 5,
+        "col": 2,
+        "deltaE": 6.815,
+        "absDL": 3.426,
+        "deltaAB": 15.426,
+        "edgeMismatch": 1,
+        "sharpRatio": 0.91,
+        "target": [
+          157,
+          91,
+          41
+        ],
+        "result": [
+          145,
+          97,
+          58
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 5,
+        "col": 3,
+        "deltaE": 7.379,
+        "absDL": 3.43,
+        "deltaAB": 18.29,
+        "edgeMismatch": 0.857,
+        "sharpRatio": 0.598,
+        "target": [
+          161,
+          65,
+          7
+        ],
+        "result": [
+          148,
+          84,
+          38
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 5,
+        "col": 4,
+        "deltaE": 9.363,
+        "absDL": 6.311,
+        "deltaAB": 19,
+        "edgeMismatch": 0.818,
+        "sharpRatio": 1.372,
+        "target": [
+          148,
+          71,
+          24
+        ],
+        "result": [
+          143,
+          94,
+          60
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 5,
+        "col": 5,
+        "deltaE": 9.865,
+        "absDL": 7.538,
+        "deltaAB": 16.479,
+        "edgeMismatch": 0.815,
+        "sharpRatio": 1.785,
+        "target": [
+          157,
+          98,
+          53
+        ],
+        "result": [
+          158,
+          120,
+          90
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 5,
+        "col": 6,
+        "deltaE": 4.36,
+        "absDL": 3.099,
+        "deltaAB": 3.919,
+        "edgeMismatch": 0.989,
+        "sharpRatio": 0.562,
+        "target": [
+          179,
+          159,
+          139
+        ],
+        "result": [
+          186,
+          165,
+          143
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 5,
+        "col": 7,
+        "deltaE": 3.424,
+        "absDL": 2.313,
+        "deltaAB": 2.554,
+        "edgeMismatch": 1,
+        "sharpRatio": 1.586,
+        "target": [
+          171,
+          156,
+          142
+        ],
+        "result": [
+          169,
+          151,
+          135
+        ],
+        "dominant": "edges"
+      },
+      {
+        "row": 5,
+        "col": 8,
+        "deltaE": 2.052,
+        "absDL": 2.174,
+        "deltaAB": 1.013,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.997,
+        "target": [
+          96,
+          73,
+          64
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 6,
+        "col": 1,
+        "deltaE": 2.013,
+        "absDL": 1.915,
+        "deltaAB": 1.351,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.997,
+        "target": [
+          96,
+          72,
+          63
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 6,
+        "col": 2,
+        "deltaE": 5.173,
+        "absDL": 2.955,
+        "deltaAB": 9.622,
+        "edgeMismatch": 1,
+        "sharpRatio": 1.373,
+        "target": [
+          180,
+          136,
+          91
+        ],
+        "result": [
+          171,
+          135,
+          99
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 6,
+        "col": 3,
+        "deltaE": 5.029,
+        "absDL": 1.38,
+        "deltaAB": 14.661,
+        "edgeMismatch": 1,
+        "sharpRatio": 0.807,
+        "target": [
+          248,
+          191,
+          106
+        ],
+        "result": [
+          235,
+          193,
+          133
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 6,
+        "col": 4,
+        "deltaE": 7.873,
+        "absDL": 4.563,
+        "deltaAB": 17.241,
+        "edgeMismatch": 0.607,
+        "sharpRatio": 1.72,
+        "target": [
+          243,
+          198,
+          121
+        ],
+        "result": [
+          236,
+          204,
+          156
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 6,
+        "col": 5,
+        "deltaE": 7.24,
+        "absDL": 4.152,
+        "deltaAB": 15.084,
+        "edgeMismatch": 0.703,
+        "sharpRatio": 1.673,
+        "target": [
+          244,
+          200,
+          131
+        ],
+        "result": [
+          237,
+          206,
+          161
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 6,
+        "col": 6,
+        "deltaE": 2.709,
+        "absDL": 0.819,
+        "deltaAB": 4.982,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.928,
+        "target": [
+          245,
+          205,
+          162
+        ],
+        "result": [
+          240,
+          207,
+          171
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 6,
+        "col": 7,
+        "deltaE": 3.462,
+        "absDL": 2.882,
+        "deltaAB": 2.07,
+        "edgeMismatch": 1,
+        "sharpRatio": 1.725,
+        "target": [
+          192,
+          165,
+          145
+        ],
+        "result": [
+          183,
+          159,
+          138
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 6,
+        "col": 8,
+        "deltaE": 2.163,
+        "absDL": 2.322,
+        "deltaAB": 1.021,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.997,
+        "target": [
+          96,
+          73,
+          64
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 7,
+        "col": 1,
+        "deltaE": 2.038,
+        "absDL": 1.985,
+        "deltaAB": 1.231,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.996,
+        "target": [
+          96,
+          72,
+          63
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 7,
+        "col": 2,
+        "deltaE": 5.045,
+        "absDL": 4.886,
+        "deltaAB": 4.834,
+        "edgeMismatch": 1,
+        "sharpRatio": 1.536,
+        "target": [
+          177,
+          147,
+          114
+        ],
+        "result": [
+          172,
+          143,
+          113
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 7,
+        "col": 3,
+        "deltaE": 2.288,
+        "absDL": 0.333,
+        "deltaAB": 5.111,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.997,
+        "target": [
+          253,
+          221,
+          166
+        ],
+        "result": [
+          250,
+          221,
+          176
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 7,
+        "col": 4,
+        "deltaE": 2.471,
+        "absDL": 0.284,
+        "deltaAB": 5.702,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.993,
+        "target": [
+          252,
+          220,
+          161
+        ],
+        "result": [
+          249,
+          221,
+          172
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 7,
+        "col": 5,
+        "deltaE": 2.23,
+        "absDL": 0.284,
+        "deltaAB": 5.034,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.995,
+        "target": [
+          252,
+          220,
+          163
+        ],
+        "result": [
+          250,
+          220,
+          173
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 7,
+        "col": 6,
+        "deltaE": 1.453,
+        "absDL": 0.298,
+        "deltaAB": 2.532,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.999,
+        "target": [
+          253,
+          221,
+          178
+        ],
+        "result": [
+          251,
+          222,
+          182
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 7,
+        "col": 7,
+        "deltaE": 3.446,
+        "absDL": 3.364,
+        "deltaAB": 1.865,
+        "edgeMismatch": 0.728,
+        "sharpRatio": 1.559,
+        "target": [
+          193,
+          165,
+          141
+        ],
+        "result": [
+          185,
+          159,
+          135
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 7,
+        "col": 8,
+        "deltaE": 2.096,
+        "absDL": 2.136,
+        "deltaAB": 1.065,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.996,
+        "target": [
+          96,
+          72,
+          63
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 8,
+        "col": 1,
+        "deltaE": 1.692,
+        "absDL": 1.585,
+        "deltaAB": 1.079,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.995,
+        "target": [
+          95,
+          71,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 8,
+        "col": 2,
+        "deltaE": 4.663,
+        "absDL": 4.488,
+        "deltaAB": 3.181,
+        "edgeMismatch": 0.859,
+        "sharpRatio": 1.556,
+        "target": [
+          126,
+          100,
+          82
+        ],
+        "result": [
+          125,
+          100,
+          79
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 8,
+        "col": 3,
+        "deltaE": 3.176,
+        "absDL": 3.072,
+        "deltaAB": 3.055,
+        "edgeMismatch": 0.748,
+        "sharpRatio": 0.955,
+        "target": [
+          243,
+          211,
+          164
+        ],
+        "result": [
+          239,
+          209,
+          166
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 8,
+        "col": 4,
+        "deltaE": 1.195,
+        "absDL": 0.339,
+        "deltaAB": 2.357,
+        "edgeMismatch": 0,
+        "sharpRatio": 1.004,
+        "target": [
+          253,
+          222,
+          172
+        ],
+        "result": [
+          251,
+          222,
+          176
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 8,
+        "col": 5,
+        "deltaE": 1.143,
+        "absDL": 0.301,
+        "deltaAB": 2.262,
+        "edgeMismatch": 0,
+        "sharpRatio": 1.003,
+        "target": [
+          253,
+          221,
+          172
+        ],
+        "result": [
+          252,
+          222,
+          176
+        ],
+        "dominant": "hue"
+      },
+      {
+        "row": 8,
+        "col": 6,
+        "deltaE": 2.142,
+        "absDL": 2.318,
+        "deltaAB": 1.413,
+        "edgeMismatch": 0.855,
+        "sharpRatio": 1.031,
+        "target": [
+          247,
+          216,
+          174
+        ],
+        "result": [
+          243,
+          213,
+          172
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 8,
+        "col": 7,
+        "deltaE": 4.107,
+        "absDL": 4.451,
+        "deltaAB": 1.689,
+        "edgeMismatch": 0.913,
+        "sharpRatio": 1.627,
+        "target": [
+          137,
+          111,
+          94
+        ],
+        "result": [
+          133,
+          109,
+          90
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 8,
+        "col": 8,
+        "deltaE": 1.623,
+        "absDL": 1.646,
+        "deltaAB": 0.876,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          95,
+          72,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 9,
+        "col": 1,
+        "deltaE": 1.54,
+        "absDL": 0.8,
+        "deltaAB": 1.309,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          93,
+          69,
+          60
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 9,
+        "col": 2,
+        "deltaE": 2.051,
+        "absDL": 1.94,
+        "deltaAB": 1.295,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          97,
+          73,
+          64
+        ],
+        "result": [
+          91,
+          69,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 9,
+        "col": 3,
+        "deltaE": 3.24,
+        "absDL": 3.094,
+        "deltaAB": 1.926,
+        "edgeMismatch": 0.97,
+        "sharpRatio": 1.856,
+        "target": [
+          112,
+          87,
+          73
+        ],
+        "result": [
+          110,
+          86,
+          70
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 9,
+        "col": 4,
+        "deltaE": 4.437,
+        "absDL": 4.609,
+        "deltaAB": 2.582,
+        "edgeMismatch": 0.788,
+        "sharpRatio": 1.48,
+        "target": [
+          142,
+          114,
+          92
+        ],
+        "result": [
+          128,
+          103,
+          84
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 9,
+        "col": 5,
+        "deltaE": 4.649,
+        "absDL": 4.946,
+        "deltaAB": 2.455,
+        "edgeMismatch": 0.897,
+        "sharpRatio": 1.506,
+        "target": [
+          143,
+          115,
+          93
+        ],
+        "result": [
+          128,
+          104,
+          84
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 9,
+        "col": 6,
+        "deltaE": 2.9,
+        "absDL": 2.808,
+        "deltaAB": 1.653,
+        "edgeMismatch": 0.65,
+        "sharpRatio": 1.837,
+        "target": [
+          115,
+          90,
+          75
+        ],
+        "result": [
+          111,
+          88,
+          72
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 9,
+        "col": 7,
+        "deltaE": 1.914,
+        "absDL": 1.867,
+        "deltaAB": 1.155,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.993,
+        "target": [
+          96,
+          73,
+          64
+        ],
+        "result": [
+          91,
+          69,
+          59
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 9,
+        "col": 8,
+        "deltaE": 1.427,
+        "absDL": 0.687,
+        "deltaAB": 1.226,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          93,
+          69,
+          60
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "sharpness"
+      },
+      {
+        "row": 10,
+        "col": 1,
+        "deltaE": 1.289,
+        "absDL": 0.507,
+        "deltaAB": 1.164,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.992,
+        "target": [
+          91,
+          67,
+          58
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "sharpness"
+      },
+      {
+        "row": 10,
+        "col": 2,
+        "deltaE": 1.443,
+        "absDL": 0.912,
+        "deltaAB": 1.16,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.993,
+        "target": [
+          93,
+          70,
+          60
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 10,
+        "col": 3,
+        "deltaE": 1.684,
+        "absDL": 1.574,
+        "deltaAB": 1.101,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          95,
+          71,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 10,
+        "col": 4,
+        "deltaE": 1.973,
+        "absDL": 1.748,
+        "deltaAB": 1.289,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.993,
+        "target": [
+          96,
+          72,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 10,
+        "col": 5,
+        "deltaE": 1.942,
+        "absDL": 1.767,
+        "deltaAB": 1.242,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.994,
+        "target": [
+          96,
+          72,
+          63
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 10,
+        "col": 6,
+        "deltaE": 1.68,
+        "absDL": 1.504,
+        "deltaAB": 1.13,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.993,
+        "target": [
+          95,
+          71,
+          62
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      },
+      {
+        "row": 10,
+        "col": 7,
+        "deltaE": 1.457,
+        "absDL": 0.744,
+        "deltaAB": 1.224,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.993,
+        "target": [
+          93,
+          69,
+          60
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "sharpness"
+      },
+      {
+        "row": 10,
+        "col": 8,
+        "deltaE": 1.523,
+        "absDL": 0.763,
+        "deltaAB": 1.305,
+        "edgeMismatch": 0,
+        "sharpRatio": 0.991,
+        "target": [
+          90,
+          66,
+          57
+        ],
+        "result": [
+          90,
+          68,
+          58
+        ],
+        "dominant": "brightness"
+      }
+    ]
+  },
+  "contactSheet": "contact-sheet.png",
+  "report": "report.md",
+  "edgeParams": {
+    "hi": 0.0229,
+    "lo": 0.0092
+  }
+}
