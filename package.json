@@ -6,7 +6,8 @@
     "diff": "node scripts/diff.mjs",
     "budget": "node scripts/budget.mjs",
     "controls": "node scripts/controls.mjs",
-    "selftest": "node scripts/selftest.mjs"
+    "selftest": "node scripts/selftest.mjs",
+    "optimize": "node scripts/optimize-gradients.mjs"
   },
   "dependencies": {
     "jpeg-js": "^0.4.4",
