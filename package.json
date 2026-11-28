@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "diff": "node scripts/diff.mjs",
+    "budget": "node scripts/budget.mjs",
+    "controls": "node scripts/controls.mjs",
     "selftest": "node scripts/selftest.mjs"
   },
   "dependencies": {

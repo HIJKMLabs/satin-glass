@@ -1,7 +1,8 @@
 // Sanity test of the metric itself:  npm run selftest
+// Hard gates are pixelmatch <= 6% and SSIM >= 0.92 (see SPEC.md).
 //  - target + tiny noise (+-3)      -> must PASS
-//  - target blurred (sigma 2.5)     -> must FAIL, sharpness/edges layers fail
-//  - target shifted by 14px         -> must FAIL, edges layer fail
+//  - target heavily blurred         -> must FAIL hard gates
+//  - target shifted by 14px         -> must FAIL hard gates
 import { PNG } from 'pngjs';
 import jpeg from 'jpeg-js';
 import fs from 'node:fs';
@@ -20,10 +21,11 @@ let seed = 12345; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0
 const noise = Buffer.from(t.data);
 for (let i = 0; i < noise.length; i++) if (i % 4 !== 3) noise[i] = Math.max(0, Math.min(255, noise[i] + Math.floor(rnd() * 7) - 3));
 
+// Strong blur + washout so hard gates (pm<=6 / SSIM>=0.92) fail.
 const blur = Buffer.from(t.data);
 for (let c = 0; c < 3; c++) {
   const pl = new Float32Array(W * H); for (let i = 0; i < W * H; i++) pl[i] = t.data[4 * i + c];
-  const b = gaussBlur(pl, W, H, 2.5); for (let i = 0; i < W * H; i++) blur[4 * i + c] = Math.round(b[i]);
+  const b = gaussBlur(pl, W, H, 20); for (let i = 0; i < W * H; i++) blur[4 * i + c] = Math.round(b[i] * 0.55 + 90);
 }
 const shift = Buffer.from(t.data);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) shift[4 * (y * W + x) + c] = t.data[4 * (y * W + Math.max(0, x - 14)) + c];

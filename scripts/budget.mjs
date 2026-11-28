@@ -1,0 +1,45 @@
+// Fail if index.html + CSS exceed 20KB (excluding fonts), or forbidden patterns appear.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MAX_BYTES = 20 * 1024;
+const MAX_RECTS = 200;
+
+const htmlPath = path.join(root, 'index.html');
+const html = fs.readFileSync(htmlPath, 'utf8');
+
+const cssFiles = [];
+for (const m of html.matchAll(/<link[^>]+href=["']([^"']+\.css)["']/gi)) {
+  cssFiles.push(path.resolve(root, m[1]));
+}
+const inlineCss = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
+const stylePath = path.join(root, 'style.css');
+if (fs.existsSync(stylePath) && !cssFiles.includes(stylePath)) cssFiles.push(stylePath);
+
+let css = inlineCss;
+for (const f of cssFiles) {
+  if (fs.existsSync(f)) css += '\n' + fs.readFileSync(f, 'utf8');
+}
+
+const htmlBytes = Buffer.byteLength(html, 'utf8');
+const cssBytes = Buffer.byteLength(css, 'utf8');
+const total = htmlBytes + cssBytes;
+
+const failures = [];
+if (total >= MAX_BYTES) failures.push(`size ${total}B >= ${MAX_BYTES}B (html ${htmlBytes} + css ${cssBytes})`);
+
+const blob = `${html}\n${css}`;
+if (/<img\b/i.test(blob)) failures.push('forbidden <img>');
+if (/data:image\b/i.test(blob)) failures.push('forbidden data:image');
+if (/\bfeImage\b/i.test(blob)) failures.push('forbidden feImage');
+const rectCount = (blob.match(/<rect\b/gi) || []).length;
+if (rectCount > MAX_RECTS) failures.push(`too many <rect>: ${rectCount} > ${MAX_RECTS}`);
+
+console.log(`budget: html+css ${total}B / ${MAX_BYTES}B | rects ${rectCount}`);
+if (failures.length) {
+  console.error('budget FAIL:', failures.join('; '));
+  process.exit(1);
+}
+console.log('budget: PASS');

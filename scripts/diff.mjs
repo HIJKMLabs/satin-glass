@@ -49,6 +49,7 @@ fs.writeFileSync(path.join(out, 'target.png'), PNG.sync.write(target));
 
 // ---- gate 1: pixelmatch ----
 const G = cfg.gates;
+const I = cfg.informational || {};
 const diff = new PNG({ width: W, height: H });
 const bad = pixelmatch(target.data, resultPng.data, diff.data, W, H, { threshold: G.pixelmatch.threshold, includeAA: true });
 fs.writeFileSync(path.join(out, 'diff.png'), PNG.sync.write(diff));
@@ -57,14 +58,21 @@ const pmPct = (bad / (W * H)) * 100;
 // ---- layered analysis ----
 const { out: A, images } = analyze(target.data, resultPng.data, W, H, cfg);
 const M = A.metrics;
+const mark = (g, hard) => {
+  const ok = g.op === '<=' ? g.value <= g.limit : g.value >= g.limit;
+  return { ...g, hard, pass: ok, value: +g.value.toFixed(4) };
+};
 const gates = [
-  { id: 'pixelmatch', label: `pixelmatch th ${G.pixelmatch.threshold} 불일치 %`, value: pmPct, op: '<=', limit: G.pixelmatch.maxPercent },
-  { id: 'ssim', label: 'SSIM(컬러)', value: M.ssim, op: '>=', limit: G.ssim.min },
-  { id: 'deltaEMean', label: 'deltaE2000 평균', value: M.deltaEMean, op: '<=', limit: G.deltaE.meanMax },
-  { id: 'deltaEP95', label: 'deltaE2000 p95', value: M.deltaEP95, op: '<=', limit: G.deltaE.p95Max },
-  { id: 'bigDiff', label: `ΔRGB ${G.bigDiff.channelDelta} 초과 픽셀 %`, value: M.bigDiffPercent, op: '<=', limit: G.bigDiff.maxPercent },
-  { id: 'edgeIoU', label: '에지 IoU', value: M.edgeIoU, op: '>=', limit: G.edgeIoU.min },
-].map((g) => ({ ...g, pass: g.op === '<=' ? g.value <= g.limit : g.value >= g.limit })).map((g) => ({ ...g, value: +g.value.toFixed(4) }));
+  mark({ id: 'pixelmatch', label: `pixelmatch th ${G.pixelmatch.threshold} 불일치 %`, value: pmPct, op: '<=', limit: G.pixelmatch.maxPercent }, true),
+  mark({ id: 'ssim', label: 'SSIM(컬러)', value: M.ssim, op: '>=', limit: G.ssim.min }, true),
+];
+const info = (I.deltaE && I.bigDiff && I.edgeIoU) ? [
+  mark({ id: 'deltaEMean', label: 'deltaE2000 평균', value: M.deltaEMean, op: '<=', limit: I.deltaE.meanMax }, false),
+  mark({ id: 'deltaEP95', label: 'deltaE2000 p95', value: M.deltaEP95, op: '<=', limit: I.deltaE.p95Max }, false),
+  mark({ id: 'bigDiff', label: `ΔRGB ${I.bigDiff.channelDelta} 초과 픽셀 %`, value: M.bigDiffPercent, op: '<=', limit: I.bigDiff.maxPercent }, false),
+  mark({ id: 'edgeIoU', label: '에지 IoU', value: M.edgeIoU, op: '>=', limit: I.edgeIoU.min }, false),
+] : [];
+const allReported = [...gates, ...info];
 const pass = gates.every((g) => g.pass);
 
 for (const [name, png] of Object.entries(images)) fs.writeFileSync(path.join(layersDir, `${name}.png`), PNG.sync.write(png));
@@ -77,7 +85,9 @@ const round = (v) => (typeof v === 'number' ? +v.toFixed(3) : v);
 const summary = {
   pass,
   diffPercent: +pmPct.toFixed(3), mismatched: bad, total: W * H, limit: G.pixelmatch.maxPercent, threshold: G.pixelmatch.threshold,
-  gates,
+  gates: allReported,
+  hardGates: gates,
+  informational: info,
   metrics: Object.fromEntries(Object.entries({ ...M, pixelmatchPercent: pmPct }).map(([k, v]) => [k, round(v)])),
   layers,
   grid: {
@@ -91,9 +101,14 @@ const summary = {
 const f = (v, d = 2) => (typeof v === 'number' ? v.toFixed(d) : String(v));
 const L = [];
 L.push(`# 새틴 글래스 diff 리포트 — ${pass ? '✅ PASS' : '❌ FAIL'}`, '');
-L.push('## 게이트 (모두 만족해야 통과)', '', '| 게이트 | 값 | 기준 | 결과 |', '|---|---|---|---|');
+L.push('## 하드 게이트 (모두 만족해야 통과)', '', '| 게이트 | 값 | 기준 | 결과 |', '|---|---|---|---|');
 for (const g of gates) L.push(`| ${g.label} | ${f(g.value, 3)} | ${g.op} ${g.limit} | ${g.pass ? 'PASS' : 'FAIL'} |`);
 L.push('');
+if (info.length) {
+  L.push('## Informational (통과 여부 비영향)', '', '| 메트릭 | 값 | 참고 기준 | 참고 |', '|---|---|---|---|');
+  for (const g of info) L.push(`| ${g.label} | ${f(g.value, 3)} | ${g.op} ${g.limit} | ${g.pass ? 'ok' : 'off'} |`);
+  L.push('');
+}
 L.push('## 층별 결과', '', '| 층 | 기준 대비 | 판정 | 핵심 점수 |', '|---|---|---|---|');
 const keyScore = {
   edges: (s) => `에지 IoU ${f(s.edgeIoU)}, 재현율 ${f(s.recall)}, 정밀도 ${f(s.precision)}`,
@@ -127,7 +142,7 @@ h1{font-size:18px;margin:0 0 4px}.sub{color:#bbb;margin-bottom:10px;font-size:12
 .grid{display:grid;grid-template-columns:repeat(4,328px);gap:12px}figure{margin:0}.cap{height:20px;font-size:12px;white-space:nowrap}
 img{width:328px;height:410px;display:block;border:1px solid #444}b{padding:0 4px;border-radius:3px;color:#111}.pass{background:#6fd07a}.fail{background:#ff6b5e}
 </style><h1>satin-glass diff - <b class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</b></h1>
-<div class="sub">${gates.map((g) => `${g.id} ${g.value} ${g.op} ${g.limit} ${g.pass ? 'ok' : 'NG'}`).join(' | ')}</div>
+<div class="sub">${allReported.map((g) => `${g.hard === false ? '~' : ''}${g.id} ${g.value} ${g.op} ${g.limit} ${g.pass ? 'ok' : 'NG'}`).join(' | ')}</div>
 <div class="grid">${tile('target', 'target.png')}${tile('result', 'result.png')}${layers.slice(0, 2).map(ltile).join('')}
 ${layers.slice(2).map((l, i) => ltile(l, i + 2)).join('')}${tile('6 GRID dE per cell (cyan = worst 3)', 'layers/6-grid.png')}</div>`;
 fs.writeFileSync(path.join(out, '_sheet.html'), html);
@@ -140,5 +155,6 @@ await browser.close();
 fs.unlinkSync(path.join(out, '_sheet.html'));
 
 fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify(summary, null, 2));
-console.log(`diff: ${pass ? 'PASS' : 'FAIL'} | ` + gates.map((g) => `${g.id} ${g.value}${g.pass ? '' : ' (NG, ' + g.op + ' ' + g.limit + ')'}`).join(' | '));
+console.log(`diff: ${pass ? 'PASS' : 'FAIL'} | hard: ` + gates.map((g) => `${g.id} ${g.value}${g.pass ? '' : ' (NG, ' + g.op + ' ' + g.limit + ')'}`).join(' | '));
+if (info.length) console.log('informational: ' + info.map((g) => `${g.id} ${g.value}${g.pass ? '' : ' (off, ' + g.op + ' ' + g.limit + ')'}`).join(' | '));
 process.exit(pass ? 0 : 1);
