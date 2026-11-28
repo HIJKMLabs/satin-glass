@@ -1,5 +1,18 @@
 @font-face { font-family: "Nunito"; src: url("fonts/Nunito.ttf"); font-weight: 200 1000; }
 html, body { margin: 0; width: 736px; height: 920px; overflow: hidden; }
-body { background: #7a6552; display: grid; place-items: center; font-family: "Nunito", sans-serif; }
-.card { width: 480px; height: 640px; border-radius: 48px; background: linear-gradient(135deg, #2a1a10, #c9845a 50%, #f1d9c4); display: grid; place-items: center; }
-h1 { margin: 0; color: #fff; font-size: 96px; font-weight: 600; }
+body { position: relative; font-family: "Nunito", sans-serif; background: radial-gradient(ellipse 520px 640px at 50% 48%, rgb(104,81,77) 0%, rgb(90,66,56) 100%); }
+.glow, .card { position: absolute; left: 138.88px; top: 168.4192px; width: 469.030784px; height: 588.262144px; border-radius: 146.9px 146.9px 171.7px 171.7px / 142.9px 142.9px 165.4px 165.4px; }
+.glow { box-shadow: 0 0 40px 12px rgba(255,200,140,0.11601600000000001), 0 0 90px 30px rgba(255,190,130,0.05); }
+.card { overflow: hidden; filter: blur(2.4922112000000003px); }
+.fill { position: absolute; inset: -20px;
+  background:
+    radial-gradient(ellipse 131.1px 340.3px at 99.2% 44.8%, rgba(230,212,196,1) 0%, rgba(230,212,196,1) 32.8%, rgba(230,212,196,0) 100%),
+    radial-gradient(ellipse 110.1px 280.7px at 84% 17.9%, rgba(133,170,177,1) 0%, rgba(133,170,177,1) 20.5%, rgba(133,170,177,0) 100%),
+    radial-gradient(ellipse 89.4px 216.3px at -1.2% 19.9%, rgba(204,92,18,1) 0%, rgba(204,92,18,1) 38%, rgba(204,92,18,0) 100%),
+    radial-gradient(ellipse 160.8px 47.3px at 23.5% 51%, rgba(235,149,27,1) 0%, rgba(235,149,27,1) 0%, rgba(235,149,27,0) 100%),
+    radial-gradient(ellipse 232.4px 175.5px at 34% 23.2%, rgba(29,0,0,1) 0%, rgba(29,0,0,1) 37.6%, rgba(29,0,0,0) 100%),
+    radial-gradient(ellipse 109.9px 192.3px at 67.5% 24%, rgba(46,75,90,1) 0%, rgba(46,75,90,1) 1.8%, rgba(46,75,90,0) 100%),
+    linear-gradient(to bottom, rgb(79,67,59) 10%, rgb(255,139,31) 45.8%, rgb(246,190,116) 49.8%, rgb(254,222,168) 68.6%, rgb(254,221,175) 100%);
+}
+h1 { position: absolute; left: 0; right: 0; top: 281px; margin: 0; text-align: center; color: #fff; font-size: 46px; font-weight: 600; letter-spacing: 1.5px; line-height: 1; }
+.grain { position: absolute; inset: 0; filter: url(#grain); opacity: .08; mix-blend-mode: overlay; pointer-events: none; }
