@@ -1,18 +1,31 @@
 @font-face { font-family: "Nunito"; src: url("fonts/Nunito.ttf"); font-weight: 200 1000; }
 html, body { margin: 0; width: 736px; height: 920px; overflow: hidden; }
-body { position: relative; font-family: "Nunito", sans-serif; background: radial-gradient(ellipse 520px 640px at 50% 48%, rgb(104,81,77) 0%, rgb(90,66,56) 100%); }
-.glow, .card { position: absolute; left: 138.88px; top: 168.4192px; width: 469.030784px; height: 588.262144px; border-radius: 146.9px 146.9px 171.7px 171.7px / 142.9px 142.9px 165.4px 165.4px; }
-.glow { box-shadow: 0 0 40px 12px rgba(255,200,140,0.11601600000000001), 0 0 90px 30px rgba(255,190,130,0.05); }
-.card { overflow: hidden; filter: blur(2.4922112000000003px); }
+body { position: relative; font-family: "Nunito", sans-serif; background: radial-gradient(ellipse 520px 640px at 50% 48%, rgb(103,83,75) 0%, rgb(90,65,56) 100%); }
+.glow, .card { position: absolute; left: 138.02625707632703px; top: 168.49488596026117px; width: 471.4444572875586px; height: 589.0034748493331px; border-radius: 141.1px 141.1px 174.8px 174.8px / 153px 153px 169.8px 169.8px; }
+.glow { box-shadow: 0 0 24.71837771875px 10.725402406911233px rgba(255,200,140,0.11601600000000001), 0 0 54.38043098125px 26.81350601727808px rgba(255,190,130,0.05); }
+.card { overflow: hidden; filter: blur(0.9126024456802762px); }
 .fill { position: absolute; inset: -20px;
   background:
-    radial-gradient(ellipse 131.1px 340.3px at 99.2% 44.8%, rgba(230,212,196,1) 0%, rgba(230,212,196,1) 32.8%, rgba(230,212,196,0) 100%),
-    radial-gradient(ellipse 110.1px 280.7px at 84% 17.9%, rgba(133,170,177,1) 0%, rgba(133,170,177,1) 20.5%, rgba(133,170,177,0) 100%),
-    radial-gradient(ellipse 89.4px 216.3px at -1.2% 19.9%, rgba(204,92,18,1) 0%, rgba(204,92,18,1) 38%, rgba(204,92,18,0) 100%),
-    radial-gradient(ellipse 160.8px 47.3px at 23.5% 51%, rgba(235,149,27,1) 0%, rgba(235,149,27,1) 0%, rgba(235,149,27,0) 100%),
-    radial-gradient(ellipse 232.4px 175.5px at 34% 23.2%, rgba(29,0,0,1) 0%, rgba(29,0,0,1) 37.6%, rgba(29,0,0,0) 100%),
-    radial-gradient(ellipse 109.9px 192.3px at 67.5% 24%, rgba(46,75,90,1) 0%, rgba(46,75,90,1) 1.8%, rgba(46,75,90,0) 100%),
-    linear-gradient(to bottom, rgb(79,67,59) 10%, rgb(255,139,31) 45.8%, rgb(246,190,116) 49.8%, rgb(254,222,168) 68.6%, rgb(254,221,175) 100%);
+    radial-gradient(ellipse 96.2px 140.7px at 83.7% 63%, rgba(255,219,187,1) 0%, rgba(255,219,187,1) 5.4%, rgba(255,219,187,0) 100%),
+    radial-gradient(ellipse 140.1px 102.5px at 58.8% 57.9%, rgba(254,215,152,1) 0%, rgba(254,215,152,1) 2.2%, rgba(254,215,152,0) 100%),
+    radial-gradient(ellipse 123.5px 99.2px at 16.7% 63%, rgba(254,216,153,1) 0%, rgba(254,216,153,1) 0%, rgba(254,216,153,0) 100%),
+    radial-gradient(ellipse 95.1px 66.5px at 80.4% 47.3%, rgba(200,175,162,1) 0%, rgba(200,175,162,1) 0%, rgba(200,175,162,0) 100%),
+    radial-gradient(ellipse 103.8px 98.3px at 57.1% 47.3%, rgba(181,74,16,1) 0%, rgba(181,74,16,1) 0%, rgba(181,74,16,0) 100%),
+    radial-gradient(ellipse 90px 83.8px at 19.7% 47.3%, rgba(221,106,0,1) 0%, rgba(221,106,0,1) 0%, rgba(221,106,0,0) 100%),
+    radial-gradient(ellipse 21.2px 55.8px at 81.1% 33.5%, rgba(157,168,169,1) 0%, rgba(157,168,169,1) 1%, rgba(157,168,169,0) 100%),
+    radial-gradient(ellipse 100.9px 83.3px at 51% 31.5%, rgba(45,13,7,1) 0%, rgba(45,13,7,1) 0%, rgba(45,13,7,0) 100%),
+    radial-gradient(ellipse 85.4px 83.7px at 21.6% 37.5%, rgba(69,0,5,1) 0%, rgba(69,0,5,1) 24.7%, rgba(69,0,5,0) 100%),
+    radial-gradient(ellipse 44.6px 204.7px at 101.8% 20.9%, rgba(85,150,175,1) 0%, rgba(85,150,175,1) 40.3%, rgba(85,150,175,0) 100%),
+    radial-gradient(ellipse 100.5px 106.5px at 51.8% 18.1%, rgba(23,11,2,1) 0%, rgba(23,11,2,1) 0%, rgba(23,11,2,0) 100%),
+    radial-gradient(ellipse 112.2px 143.3px at 27.6% 20.1%, rgba(20,4,2,1) 0%, rgba(20,4,2,1) 47.9%, rgba(20,4,2,0) 100%),
+    radial-gradient(ellipse 107.7px 217.2px at 61.5% 26.2%, rgba(65,82,99,1) 0%, rgba(65,82,99,1) 2.5%, rgba(65,82,99,0) 100%),
+    radial-gradient(ellipse 195.9px 174.5px at 40% 23.2%, rgba(41,0,2,1) 0%, rgba(41,0,2,1) 29.6%, rgba(41,0,2,0) 100%),
+    radial-gradient(ellipse 189.8px 72px at 27.6% 36.2%, rgba(254,89,7,1) 0%, rgba(254,89,7,1) 35.9%, rgba(254,89,7,0) 100%),
+    radial-gradient(ellipse 145.6px 238.7px at 12% 11.6%, rgba(255,108,18,1) 0%, rgba(255,108,18,1) 31.8%, rgba(255,108,18,0) 100%),
+    radial-gradient(ellipse 120.5px 312.1px at 78% 18.9%, rgba(155,183,183,1) 0%, rgba(155,183,183,1) 10.5%, rgba(155,183,183,0) 100%),
+    radial-gradient(ellipse 91.7px 468.9px at 93.2% 29.6%, rgba(248,222,198,1) 0%, rgba(248,222,198,1) 55.4%, rgba(248,222,198,0) 100%),
+    linear-gradient(to bottom, rgb(0,30,39) 10%, rgb(244,153,26) 45.8%, rgb(253,182,73) 52.8%, rgb(252,222,167) 66.8%, rgb(255,222,176) 100%);
 }
-h1 { position: absolute; left: 0; right: 0; top: 281px; margin: 0; text-align: center; color: #fff; font-size: 46px; font-weight: 600; letter-spacing: 1.5px; line-height: 1; }
-.grain { position: absolute; inset: 0; filter: url(#grain); opacity: .08; mix-blend-mode: overlay; pointer-events: none; }
+.rim { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 19px rgba(232,179,147,0.6); }
+h1 { position: absolute; left: 0; right: 0; top: 449px; margin: 0; text-align: center; color: #fff; font-size: 46px; font-weight: 600; letter-spacing: 1.5px; line-height: 1; }
+.grain { position: absolute; inset: 0; filter: url(#grain); opacity: .1; mix-blend-mode: overlay; pointer-events: none; }
