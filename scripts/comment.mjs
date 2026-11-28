@@ -1,5 +1,5 @@
 // Trusted helper for .github/workflows/comment.yml. Runs from the DEFAULT branch, never executes PR code.
-// Treats the PR artifact as untrusted data: validates PNGs, re-reads numbers, sanitizes hint text.
+// Treats the PR artifact as untrusted data: validates PNGs and re-reads numbers.
 //   node scripts/comment.mjs stage --art art --pv pv --pr 12 --sha 1234567abcdef
 //        copies the validated artifact to pv/pr-<n>/<sha7>/ (append-only: refuses to touch an existing dir)
 //   node scripts/comment.mjs body  --pv pv --pr 12 --sha 1234567abcdef --repo o/r --pvsha <pr-previews commit> --out comment.md
@@ -35,11 +35,10 @@ function readSummary(file) {
   }));
   const layers = LAYER_IDS.map((id) => {
     const l = (Array.isArray(j.layers) ? j.layers : []).find((x) => x && x.id === id); if (!l) return null;
-    return { id, name: LAYER_NAME[id], severity: num(l.severity), pass: l.pass === true, hints: (Array.isArray(l.hints) ? l.hints : []).slice(0, 6).map(clean).filter(Boolean) };
+    return { id, name: LAYER_NAME[id], severity: num(l.severity), pass: l.pass === true };
   }).filter(Boolean);
-  const priorities = (Array.isArray(j.priorities) ? j.priorities : []).slice(0, 10).map(clean).filter(Boolean);
   const worst = ((j.grid && Array.isArray(j.grid.worst)) ? j.grid.worst : []).slice(0, 3).map((w) => ({ row: num(w.row), col: num(w.col), deltaE: num(w.deltaE) }));
-  return { pass: j.pass === true, gates, layers, priorities, worst };
+  return { pass: j.pass === true, gates, layers, worst };
 }
 
 if (cmd === 'stage') {
@@ -104,13 +103,6 @@ if (cmd === 'body') {
     L.push(`| ${l.name} | ${f(l.severity)}x | ${l.pass ? '✅' : '❌'} | ${prev ? delta(l.severity, pl ? pl.severity : null, false) : '첫 시도'} |`);
   }
   L.push('');
-  if (!cur.pass && cur.priorities.length) { L.push('**고칠 순서** (가장 나쁜 층·구역부터)', ''); cur.priorities.slice(0, 6).forEach((p) => L.push(`- ${p}`)); L.push(''); }
-  const failing = cur.layers.filter((l) => !l.pass).sort((a, b) => (b.severity ?? 0) - (a.severity ?? 0));
-  if (failing.length) {
-    L.push('<details><summary>층별 힌트 (report 요약)</summary>', '');
-    failing.forEach((l) => { L.push(`**${l.name}**`); l.hints.forEach((h) => L.push(`- ${h}`)); L.push(''); });
-    L.push('</details>', '');
-  }
   L.push(`![contact sheet](${base}/contact-sheet.png)`, '');
   L.push(`전체 report: [report.md](${base}/report.md) · [summary.json](${base}/summary.json) · [이 시도의 모든 이미지](${tree})`);
   L.push('', `<sub>이미지는 \`pr-previews\` 브랜치에 커밋 \`${pvsha.slice(0, 7)}\` 기준 고정 링크로 쌓여요(덮어쓰기·삭제 없음). 이 댓글은 수정하지 않고 push마다 새로 달려요.</sub>`);

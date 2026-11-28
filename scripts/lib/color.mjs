@@ -51,7 +51,7 @@ export function de2000(L1, a1, b1, L2, a2, b2) {
   return Math.sqrt(Math.max(0, x * x + y * y + z * z + Rt * y * z));
 }
 
-/** Korean colour name from sRGB bytes (rough, for hints only). */
+/** Korean colour name from sRGB bytes (palette labels). */
 export function colorName(r, g, b) {
   const [L, a, bb] = rgbToLab1(r, g, b);
   const C = Math.hypot(a, bb);
