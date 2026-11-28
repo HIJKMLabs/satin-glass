@@ -1,0 +1,60 @@
+# Trusted half. Runs from the default branch with a write token, but NEVER checks out or
+# executes PR code. It only reads PNGs + a number from the artifact, validates them,
+# publishes them on the `pr-previews` branch and posts/updates one PR comment.
+name: comment
+on:
+  workflow_run:
+    workflows: [diff]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: diff-images
+          path: art
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Validate and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          PR=$(tr -dc '0-9' < art/pr_number.txt)
+          [ -n "$PR" ] || { echo "no PR number"; exit 1; }
+          for f in target result diff; do
+            file --mime-type "art/$f.png" | grep -q 'image/png' || { echo "bad $f.png"; exit 1; }
+          done
+          PCT=$(jq -r '.diffPercent' art/summary.json | tr -dc '0-9.')
+          PASS=$(jq -r '.pass' art/summary.json | tr -dc 'a-z')
+          DIR="pr-$PR/${SHA:0:7}"
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@users.noreply.github.com"
+          git clone --depth 1 --branch pr-previews "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" pv 2>/dev/null \
+            || { mkdir pv && cd pv && git init -q -b pr-previews && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" && cd ..; }
+          mkdir -p "pv/$DIR"
+          cp art/target.png art/result.png art/diff.png "pv/$DIR/"
+          cd pv && git add . && git commit -qm "preview pr-$PR ${SHA:0:7}" && git push -q origin pr-previews && cd ..
+          RAW="https://raw.githubusercontent.com/${REPO}/pr-previews/${DIR}"
+          if [ "$PASS" = "true" ]; then S="PASS"; else S="FAIL"; fi
+          {
+            echo "<!-- satin-glass-diff -->"
+            echo "### Pixel diff: **${PCT}%** (limit 2%) - ${S}"
+            echo "commit \`${SHA:0:7}\`"
+            echo
+            echo "| target | result | diff |"
+            echo "|---|---|---|"
+            echo "| <img src=\"${RAW}/target.png\" width=\"240\"> | <img src=\"${RAW}/result.png\" width=\"240\"> | <img src=\"${RAW}/diff.png\" width=\"240\"> |"
+          } > comment.md
+          ID=$(gh api "repos/${REPO}/issues/${PR}/comments" --paginate --jq '.[] | select(.body | startswith("<!-- satin-glass-diff -->")) | .id' | head -1)
+          if [ -n "$ID" ]; then gh api -X PATCH "repos/${REPO}/issues/comments/${ID}" -F body=@comment.md >/dev/null
+          else gh api -X POST "repos/${REPO}/issues/${PR}/comments" -F body=@comment.md >/dev/null; fi

@@ -1,0 +1,5 @@
+@font-face { font-family: "Nunito"; src: url("fonts/Nunito.ttf"); font-weight: 200 1000; }
+html, body { margin: 0; width: 736px; height: 920px; overflow: hidden; }
+body { background: #7a6552; display: grid; place-items: center; font-family: "Nunito", sans-serif; }
+.card { width: 480px; height: 640px; border-radius: 48px; background: linear-gradient(135deg, #2a1a10, #c9845a 50%, #f1d9c4); display: grid; place-items: center; }
+h1 { margin: 0; color: #fff; font-size: 96px; font-weight: 600; }

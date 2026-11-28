@@ -1,0 +1,29 @@
+# Runs on every PR (including fork PRs, read-only token). Untrusted PR code runs HERE,
+# with no secrets and no write access. Results go out as an artifact only.
+name: diff
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci || npm install
+      - run: npx playwright install --with-deps chromium
+      - id: run
+        run: node scripts/diff.mjs
+        continue-on-error: true
+      - name: Save PR number
+        run: echo "${{ github.event.pull_request.number }}" > out/pr_number.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diff-images
+          path: out/
+      - name: Fail if over limit
+        if: steps.run.outcome != 'success'
+        run: exit 1
