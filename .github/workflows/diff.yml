@@ -18,9 +18,14 @@ jobs:
       - id: run
         run: node scripts/diff.mjs
         continue-on-error: true
+      - name: Job summary (report.md)
+        if: always()
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Save PR number
-        run: echo "${{ github.event.pull_request.number }}" > out/pr_number.txt
+        if: always()
+        run: mkdir -p out && echo "${{ github.event.pull_request.number }}" > out/pr_number.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: diff-images
           path: out/

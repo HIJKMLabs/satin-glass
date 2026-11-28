@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "diff": "node scripts/diff.mjs"
+    "diff": "node scripts/diff.mjs",
+    "selftest": "node scripts/selftest.mjs"
   },
   "dependencies": {
     "jpeg-js": "^0.4.4",
