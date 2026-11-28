@@ -5,22 +5,21 @@
 }
 :root {
   --radius: 150px;
-  --tint-from: #100304;
+  --tint-from: #0e0202;
   --tint-to: #fedeac;
   --accent-warm: #e98000;
   --accent-mid: #c45a0c;
   --accent-cool: #7c9da2;
-  --angle: 168deg;
+  --angle: 170deg;
   --blur: 28px;
-  --highlight: rgba(255, 242, 220, 0.18);
-  --grain: 0.34;
+  --highlight: rgba(255, 244, 228, 0.18);
+  --grain: 0.12;
   --card-w: 474px;
   --card-h: 586px;
   --card-x: 134px;
   --card-y: 168px;
   --bg: #5a443a;
   --text: #ffffff;
-  --tint-mix: 0.38;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; width: 736px; height: 920px; overflow: hidden; }
@@ -38,10 +37,58 @@ body {
   border-radius: var(--radius);
   display: grid;
   place-items: center;
+  isolation: isolate;
   box-shadow:
-    0 12px 36px color-mix(in srgb, var(--tint-to) 20%, transparent),
-    -10px 2px 28px color-mix(in srgb, var(--accent-warm) 12%, transparent),
-    12px -10px 30px color-mix(in srgb, var(--accent-cool) 10%, transparent);
+    0 10px 30px color-mix(in srgb, var(--tint-to) 12%, transparent),
+    -8px 2px 24px color-mix(in srgb, var(--accent-warm) 8%, transparent);
+  background:
+    radial-gradient(ellipse 70% 55% at 92% 8%,
+      color-mix(in srgb, #b7bfb6 72%, var(--accent-cool)) 0%,
+      transparent 70%),
+    radial-gradient(ellipse 55% 48% at 86% 28%,
+      color-mix(in srgb, #a4b3af 72%, var(--accent-cool)) 0%,
+      transparent 68%),
+    radial-gradient(ellipse 130% 85% at 50% 115%,
+      color-mix(in srgb, #fcdeab 72%, var(--tint-to)) 0%,
+      color-mix(in srgb, #fcdc9f 72%, var(--tint-to)) 40%,
+      transparent 68%),
+    radial-gradient(ellipse 110% 60% at 48% 68%,
+      color-mix(in srgb, #f9d089 72%, var(--tint-to)) 0%,
+      transparent 72%),
+    radial-gradient(ellipse 90% 50% at 70% 78%,
+      color-mix(in srgb, #fcdcaa 72%, var(--tint-to)) 0%,
+      transparent 70%),
+    radial-gradient(ellipse 50% 90% at -10% 45%,
+      color-mix(in srgb, #cc6012 72%, var(--accent-warm)) 0%,
+      color-mix(in srgb, #f6a742 72%, var(--accent-mid)) 40%,
+      transparent 70%),
+    radial-gradient(ellipse 45% 55% at 5% 30%,
+      color-mix(in srgb, #6a1602 72%, var(--accent-warm)) 0%,
+      transparent 68%),
+    radial-gradient(ellipse 90% 62% at 18% -5%,
+      color-mix(in srgb, #120504 72%, var(--tint-from)) 0%,
+      transparent 72%),
+    radial-gradient(ellipse 75% 52% at 40% 12%,
+      color-mix(in srgb, #150604 72%, var(--tint-from)) 0%,
+      transparent 68%),
+    radial-gradient(ellipse 60% 45% at 28% 22%,
+      color-mix(in srgb, #190502 72%, var(--tint-from)) 0%,
+      transparent 66%),
+    radial-gradient(ellipse 80% 45% at 32% 48%,
+      color-mix(in srgb, #ce812c 72%, var(--accent-mid)) 0%,
+      transparent 70%),
+    radial-gradient(ellipse 70% 42% at 55% 50%,
+      color-mix(in srgb, #d69f5e 72%, var(--accent-mid)) 0%,
+      transparent 70%),
+    radial-gradient(ellipse 85% 48% at 45% 58%,
+      color-mix(in srgb, #f5d08c 72%, var(--tint-to)) 0%,
+      transparent 72%),
+    linear-gradient(var(--angle),
+      var(--tint-from) 0%,
+      color-mix(in srgb, var(--tint-from) 45%, var(--accent-mid)) 20%,
+      var(--accent-mid) 38%,
+      color-mix(in srgb, var(--tint-to) 50%, var(--accent-warm)) 62%,
+      var(--tint-to) 100%);
 }
 .satin-glass::before {
   content: "";
@@ -50,14 +97,12 @@ body {
   z-index: -1;
   border-radius: calc(var(--radius) + 20px);
   background:
-    radial-gradient(ellipse 70% 55% at 18% 55%,
+    radial-gradient(ellipse 70% 55% at 16% 55%,
       color-mix(in srgb, var(--accent-warm) 22%, transparent), transparent 70%),
-    radial-gradient(ellipse 60% 48% at 82% 18%,
-      color-mix(in srgb, var(--accent-cool) 14%, transparent), transparent 70%),
     radial-gradient(ellipse 95% 55% at 50% 100%,
       color-mix(in srgb, var(--tint-to) 24%, transparent), transparent 72%);
   filter: blur(var(--blur));
-  opacity: 0.2;
+  opacity: 0.3;
   pointer-events: none;
 }
 .satin-glass::after {
@@ -66,23 +111,21 @@ body {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(var(--angle), var(--tint-from), var(--tint-to));
-  opacity: var(--tint-mix);
-  mix-blend-mode: color;
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--highlight) 70%, white),
+    inset 0 1px 0 color-mix(in srgb, var(--highlight) 65%, white),
     inset 0 0 36px var(--highlight);
-}
-.satin-glass__field {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  clip-path: inset(0 round var(--radius));
-  pointer-events: none;
-}
-.satin-glass__noise {
-  opacity: var(--grain);
+  background:
+    linear-gradient(185deg,
+      color-mix(in srgb, var(--highlight) 40%, transparent) 0%,
+      transparent 20%),
+    repeating-radial-gradient(circle at 22% 28%,
+      color-mix(in srgb, white calc(var(--grain) * 100%), transparent) 0 0.45px,
+      transparent 0.7px 2.1px),
+    repeating-radial-gradient(circle at 74% 72%,
+      color-mix(in srgb, black calc(var(--grain) * 45%), transparent) 0 0.4px,
+      transparent 0.65px 2.3px);
+  background-size: auto, 3px 3px, 4px 4px;
+  background-blend-mode: normal, soft-light, soft-light;
   mix-blend-mode: soft-light;
 }
 .satin-glass h1 {
