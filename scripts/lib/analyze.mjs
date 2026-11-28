@@ -1,7 +1,7 @@
 // Layered diff analysis: edges / brightness / hue / sharpness / coarse + 8x10 grid.
 // Pure JS (no deps beyond what diff.mjs already uses). Input: two RGBA byte arrays of equal size.
 import { PNG } from 'pngjs';
-import { rgbaToLab, rgbToLab1, de2000, colorName } from './color.mjs';
+import { rgbaToLab, de2000, colorName } from './color.mjs';
 import { gaussBlur, downsample, ssimChannel, sobel, laplacian, nms, hysteresis, dilate, percentile, mean, variance, kmeans } from './filters.mjs';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -24,18 +24,6 @@ function text(p, s, x, y, scale, c) {
     for (let i = 0; i < 15; i++) if (g[i] === '1') rect(p, cx + (i % 3) * scale, y + Math.floor(i / 3) * scale, scale, scale, c);
     cx += 4 * scale; }
 }
-
-// ---------- naming ----------
-const COL = ['왼쪽', '가운데', '오른쪽'], ROW = ['위', '가운데', '아래'];
-export const regionName = (r, c) => (r === 1 && c === 1 ? '가운데' : r === 1 ? `${COL[c]} 가운데` : c === 1 ? `${ROW[r]} 가운데` : `${COL[c]} ${ROW[r]}`);
-function dirWord(dx, dy) {
-  const ax = Math.abs(dx), ay = Math.abs(dy), out = [];
-  if (ay > ax * 0.5) out.push(dy > 0 ? '아래쪽' : '위쪽');
-  if (ax > ay * 0.5) out.push(dx > 0 ? '오른쪽' : '왼쪽');
-  return out.join('·') || '제자리';
-}
-const reg3 = (x, y, W, H) => regionName(Math.min(2, Math.floor((y / H) * 3)), Math.min(2, Math.floor((x / W) * 3)));
-const rgbStr = (c) => `(${c.map((v) => Math.round(v)).join(',')})`;
 
 export function analyze(tRGBA, rRGBA, W, H, cfg) {
   const N = W * H;
@@ -90,38 +78,11 @@ export function analyze(tRGBA, rRGBA, W, H, cfg) {
     }
     images['1-edges'] = img;
   }
-  // direction hints per 3x3 region
-  const edgeHints = [];
-  {
-    const R9 = Array.from({ length: 9 }, () => ({ t: [0, 0, 0], r: [0, 0, 0] }));
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, k = Math.min(2, Math.floor((y / H) * 3)) * 3 + Math.min(2, Math.floor((x / W) * 3));
-      if (tOnly[i]) { const s = R9[k].t; s[0]++; s[1] += x; s[2] += y; }
-      if (rOnly[i]) { const s = R9[k].r; s[0]++; s[1] += x; s[2] += y; }
-    }
-    const rows = R9.map((s, k) => ({ k, nt: s.t[0], nr: s.r[0], cT: [s.t[1] / (s.t[0] || 1), s.t[2] / (s.t[0] || 1)], cR: [s.r[1] / (s.r[0] || 1), s.r[2] / (s.r[0] || 1)] }))
-      .sort((a, b) => b.nt + b.nr - (a.nt + a.nr));
-    const c0 = [W / 2, H / 2];
-    for (const s of rows.slice(0, 3)) {
-      if (s.nt + s.nr < 60) continue;
-      const name = regionName(Math.floor(s.k / 3), s.k % 3);
-      if (s.nt >= 40 && s.nr >= 40 && Math.min(s.nt, s.nr) / Math.max(s.nt, s.nr) >= 0.3) {
-        const dx = s.cR[0] - s.cT[0], dy = s.cR[1] - s.cT[1], dist = Math.hypot(dx, dy);
-        const outward = Math.hypot(s.cR[0] - c0[0], s.cR[1] - c0[1]) > Math.hypot(s.cT[0] - c0[0], s.cT[1] - c0[1]);
-        edgeHints.push(`${name} 윤곽: 결과 선이 타겟보다 ${outward ? '바깥쪽' : '안쪽'}(${dirWord(dx, dy)}으로 약 ${Math.round(dist)}px)에 있어요 (타겟 ${s.nt}px/결과 ${s.nr}px 어긋남).`);
-      } else if (s.nt > s.nr) edgeHints.push(`${name}: 타겟에만 있는 선·경계가 ${s.nt}px(빨강) — 결과에서 사라졌거나 너무 흐려요.`);
-      else edgeHints.push(`${name}: 결과에만 있는 선이 ${s.nr}px(파랑) — 불필요한 경계·글자 윤곽을 줄여요.`);
-    }
-    if (cntR < cntT * 0.6) edgeHints.push(`결과의 윤곽 수가 타겟의 ${Math.round((cntR / cntT) * 100)}%뿐이에요 — 전체가 블러로 뭉개져 있어요.`);
-    if (!edgeHints.length) edgeHints.push('윤곽이 타겟과 잘 맞아요.');
-  }
-
   // ---- brightness (Lab L only) ----
   const dL = new Float32Array(N); let sumAbsL = 0, sumL = 0;
   for (let i = 0; i < N; i++) { dL[i] = labR.L[i] - labT.L[i]; sumAbsL += Math.abs(dL[i]); sumL += dL[i]; }
   const Ls = { t: gaussBlur(labT.L, W, H, 2), r: gaussBlur(labR.L, W, H, 2) };
   const pHiT = percentile(Ls.t, 90), pHiR = percentile(Ls.r, 90), pLoT = percentile(Ls.t, 10), pLoR = percentile(Ls.r, 10);
-  const regionStats = (mask) => { let n = 0, sx = 0, sy = 0; for (let i = 0; i < N; i++) if (mask[i]) { n++; sx += i % W; sy += (i / W) | 0; } return { n, c: n ? [sx / n, sy / n] : [W / 2, H / 2] }; };
   const maskOf = (arr, f) => { const m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = f(arr[i]) ? 1 : 0; return m; };
   const iou = (a, b) => { let i2 = 0, u = 0; for (let i = 0; i < N; i++) { if (a[i] && b[i]) i2++; if (a[i] || b[i]) u++; } return u ? i2 / u : 1; };
   const hT = maskOf(Ls.t, (v) => v >= pHiT), hR = maskOf(Ls.r, (v) => v >= pHiR);
@@ -138,24 +99,6 @@ export function analyze(tRGBA, rRGBA, W, H, cfg) {
     }
     images['2-brightness'] = img;
   }
-  const brightHints = [];
-  {
-    if (Math.abs(bright.biasL) > 1) brightHints.push(`전체 밝기: 결과가 타겟보다 평균 ΔL ${fmt(bright.biasL, 1)}만큼 ${bright.biasL > 0 ? '밝아요(빨강 우세)' : '어두워요(파랑 우세)'}.`);
-    const R9 = Array.from({ length: 9 }, () => [0, 0]);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = Math.min(2, Math.floor((y / H) * 3)) * 3 + Math.min(2, Math.floor((x / W) * 3)); R9[k][0] += dL[y * W + x]; R9[k][1]++; }
-    const m9 = R9.map((s, k) => ({ k, v: s[0] / s[1] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
-    for (const s of m9.slice(0, 2)) if (Math.abs(s.v) >= 3) brightHints.push(`${regionName(Math.floor(s.k / 3), s.k % 3)}: 결과가 타겟보다 ${s.v > 0 ? '밝아요' : '어두워요'} (평균 ΔL ${fmt(s.v, 1)}).`);
-    const hs = [['하이라이트(상위 10%)', hT, hR, bright.highlightIoU, LT.brightness.minHighlightIoU], ['그림자(하위 10%)', sTm, sRm, bright.shadowIoU, LT.brightness.minShadowIoU]];
-    for (const [nm, a, b, v, lim] of hs) {
-      if (v >= lim) continue;
-      const A = regionStats(a), B = regionStats(b), dx = B.c[0] - A.c[0], dy = B.c[1] - A.c[1];
-      brightHints.push(`${nm} 위치가 어긋나요(IoU ${fmt(v)}): 타겟 ${reg3(A.c[0], A.c[1], W, H)}(${Math.round(A.c[0])},${Math.round(A.c[1])}) → 결과 ${reg3(B.c[0], B.c[1], W, H)}(${Math.round(B.c[0])},${Math.round(B.c[1])}), 결과가 ${dirWord(dx, dy)}으로 치우쳤어요.`);
-    }
-    if (Math.abs(pHiT - pHiR) > 3) brightHints.push(`하이라이트 밝기 L ${fmt(pHiT, 0)}(타겟) vs ${fmt(pHiR, 0)}(결과).`);
-    if (Math.abs(pLoT - pLoR) > 3) brightHints.push(`그림자 밝기 L ${fmt(pLoT, 0)}(타겟) vs ${fmt(pLoR, 0)}(결과) — ${pLoR < pLoT ? '결과 그림자가 너무 짙어요' : '결과 그림자가 너무 옅어요'}.`);
-    if (!brightHints.length) brightHints.push('밝기 분포가 타겟과 잘 맞아요.');
-  }
-
   // ---- hue (Lab a,b only) ----
   const dC = new Float32Array(N); let sumDC = 0, sumChroma = 0;
   for (let i = 0; i < N; i++) { dC[i] = Math.hypot(labR.a[i] - labT.a[i], labR.b[i] - labT.b[i]); sumDC += dC[i]; sumChroma += Math.hypot(labR.a[i], labR.b[i]) - Math.hypot(labT.a[i], labT.b[i]); }
@@ -261,73 +204,26 @@ export function analyze(tRGBA, rRGBA, W, H, cfg) {
     images['6-grid'] = img;
   }
 
-  // ---- hue / sharpness / coarse hints (need cells + palette) ----
-  const cellName = (cl) => `${cl.row}행 ${cl.col}열(${reg3((cl.col - 0.5) * cwid, (cl.row - 0.5) * chei, W, H)})`;
-  const hueHints = [];
-  {
-    // hotspots: 17x17 windows (stride 12) ranked by a,b distance of the window MEAN colours (lightness ignored)
-    const HW = 8, cand = [];
-    const win = (c, cx, cy) => { let n = 0; const sm = [0, 0, 0]; for (let y = cy - HW; y <= cy + HW; y++) for (let x = cx - HW; x <= cx + HW; x++) { n++; for (let k = 0; k < 3; k++) sm[k] += c[k][y * W + x]; } return sm.map((v) => Math.round(v / n)); };
-    for (let y = HW; y < H - HW; y += 12) for (let x = HW; x < W - HW; x += 12) {
-      const ct = win(tc, x, y), cr = win(rc, x, y), lt = rgbToLab1(...ct), lr = rgbToLab1(...cr);
-      cand.push({ x, y, ct, cr, da: lr[1] - lt[1], db: lr[2] - lt[2], d: Math.hypot(lr[1] - lt[1], lr[2] - lt[2]) });
-    }
-    cand.sort((p, q) => q.d - p.d);
-    const used = [];
-    for (const c of cand) {
-      if (used.length >= 4 || c.d < LT.hue.hotspotDeltaAB) break;
-      if (used.some((u) => Math.hypot(u.x - c.x, u.y - c.y) < 70)) continue;
-      used.push(c);
-      const tips = [];
-      if (Math.abs(c.da) >= 3) tips.push(c.da > 0 ? '더 붉어요' : '덜 붉어요(초록 쪽)');
-      if (Math.abs(c.db) >= 3) tips.push(c.db > 0 ? '더 노래요' : '덜 노래요(파랑 쪽)');
-      const nt = colorName(...c.ct), nr = colorName(...c.cr);
-      hueHints.push(`${reg3(c.x, c.y, W, H)}(${c.x},${c.y}) 근처: 타겟 ${nt} ${rgbStr(c.ct)} / 결과 ${nr} ${rgbStr(c.cr)}${tips.length ? ' — 결과가 ' + tips.join(', ') : ''}.`);
-    }
-  }
-  if (Math.abs(hue.chromaBias) > 2) hueHints.push(`전체 채도: 결과가 타겟보다 ${hue.chromaBias > 0 ? '진해요(채도 높음)' : '탁해요(채도 낮음)'} (평균 ΔC ${fmt(hue.chromaBias, 1)}).`);
-  if (!hueHints.length) hueHints.push('색조가 타겟과 잘 맞아요.');
-
-  const sharpHints = [];
-  if (sharp.lapVarRatio < LT.sharpness.minLapVarRatio) sharpHints.push(`결과가 타겟보다 흐려요(라플라시안 분산 ${fmt(sharp.lapVarRatio)}배): 블러로 뭉개지 말고, 질감(그레인·미세 명암)을 살리고 번짐은 필요한 곳만 써요.${sharp.acutanceRatio >= LT.sharpness.minAcutanceRatio ? ` (가장 뚜렷한 경계는 타겟의 ${Math.round(sharp.acutanceRatio * 100)}%로 비슷하니 부족한 건 미세 질감이에요.)` : ''}`);
-  if (sharp.acutanceRatio < LT.sharpness.minAcutanceRatio) sharpHints.push(`가장 뚜렷한 경계의 기울기가 타겟의 ${Math.round(sharp.acutanceRatio * 100)}%예요 — 카드 가장자리·글자에 걸린 filter:blur를 줄여요.`);
-  if (sharp.lapVarRatio > LT.sharpness.maxLapVarRatio) sharpHints.push(`결과가 타겟보다 더 날카롭거나 거칠어요(${fmt(sharp.lapVarRatio)}배): 그레인(feTurbulence) 세기를 낮추거나 경계에 약간의 번짐을 줘요.`);
-  [...cells].sort((a, b) => a.sharpRatio - b.sharpRatio).slice(0, 2).forEach((cl) => { if (cl.sharpRatio < LT.sharpness.minLapVarRatio * 0.7) sharpHints.push(`${cellName(cl)}: 질감·윤곽 에너지가 타겟의 ${Math.round(cl.sharpRatio * 100)}%예요(가장 흐린 구역).`); });
-  if (!sharpHints.length) sharpHints.push('선명도·질감이 타겟과 잘 맞아요.');
-
-  const coarseHints = [];
-  [...palT].sort((a, b) => Math.abs(b.shareT - b.shareR) - Math.abs(a.shareT - a.shareR)).slice(0, 2).forEach((p) => {
-    if (Math.abs(p.shareT - p.shareR) >= 0.04) coarseHints.push(`팔레트 ${colorName(...p.rgb)} ${rgbStr(p.rgb)}: 타겟 ${Math.round(p.shareT * 100)}% vs 결과 ${Math.round(p.shareR * 100)}% — 이 색 면적을 ${p.shareR < p.shareT ? '늘려요' : '줄여요'}.`);
-  });
-  palT.filter((p) => p.nearestResultDE > LT.coarse.missingColorDE && p.shareT >= 0.03).slice(0, 2).forEach((p) => coarseHints.push(`타겟의 ${colorName(...p.rgb)} ${rgbStr(p.rgb)}(${Math.round(p.shareT * 100)}%)이 결과에 없어요 — 가장 가까운 결과색은 ${colorName(...p.nearestResultRgb)} ${rgbStr(p.nearestResultRgb)} (ΔE ${fmt(p.nearestResultDE, 1)}).`));
-  if (coarse.blurDeltaEMean > LT.coarse.maxBlurDeltaE) coarseHints.push(`큰 덩어리 색 분포가 어긋나요(블러 후 ΔE 평균 ${fmt(coarse.blurDeltaEMean, 1)}) — 그라데이션 색 정지점과 위치를 먼저 맞춰요.`);
-  if (!coarseHints.length) coarseHints.push('큰 덩어리 색·비율이 타겟과 잘 맞아요.');
-
   // ---- layer table with severity ----
   const sevMin = (v, lim) => (v > 0 ? lim / v : Infinity), sevMax = (v, lim) => v / lim;
   const layerDefs = [
     { id: 'edges', key: '1-edges', name: '윤곽', score: { edgeIoU: metrics.edgeIoU, recall: edgeRecall, precision: edgePrecision, targetEdgePx: cntT, resultEdgePx: cntR },
-      sev: [sevMin(metrics.edgeIoU, LT.edges.minIoU)], hints: edgeHints, legend: '빨강=타겟에만 있는 선 / 파랑=결과에만 있는 선 / 회색=일치' },
+      sev: [sevMin(metrics.edgeIoU, LT.edges.minIoU)] },
     { id: 'brightness', key: '2-brightness', name: '밝기', score: bright,
-      sev: [sevMax(bright.meanAbsL, LT.brightness.maxMeanAbsL), sevMin(bright.highlightIoU, LT.brightness.minHighlightIoU), sevMin(bright.shadowIoU, LT.brightness.minShadowIoU)], hints: brightHints, legend: '빨강=결과가 더 밝음 / 파랑=결과가 더 어두움' },
+      sev: [sevMax(bright.meanAbsL, LT.brightness.maxMeanAbsL), sevMin(bright.highlightIoU, LT.brightness.minHighlightIoU), sevMin(bright.shadowIoU, LT.brightness.minShadowIoU)] },
     { id: 'hue', key: '3-hue', name: '색조', score: hue,
-      sev: [sevMax(hue.meanDeltaAB, LT.hue.maxMeanDeltaAB), sevMax(hue.p95DeltaAB, LT.hue.maxP95DeltaAB)], hints: hueHints, legend: '밝을수록 a,b 색 차이가 큼(밝기 제외)' },
+      sev: [sevMax(hue.meanDeltaAB, LT.hue.maxMeanDeltaAB), sevMax(hue.p95DeltaAB, LT.hue.maxP95DeltaAB)] },
     { id: 'sharpness', key: '4-sharpness', name: '선명도·질감', score: sharp,
-      sev: [sharp.lapVarRatio < 1 ? sevMin(sharp.lapVarRatio, LT.sharpness.minLapVarRatio) : sevMax(sharp.lapVarRatio, LT.sharpness.maxLapVarRatio), sevMin(sharp.acutanceRatio, LT.sharpness.minAcutanceRatio)], hints: sharpHints, legend: '빨강=타겟에만 있는 질감·경계 에너지 / 파랑=결과에만 있음' },
+      sev: [sharp.lapVarRatio < 1 ? sevMin(sharp.lapVarRatio, LT.sharpness.minLapVarRatio) : sevMax(sharp.lapVarRatio, LT.sharpness.maxLapVarRatio), sevMin(sharp.acutanceRatio, LT.sharpness.minAcutanceRatio)] },
     { id: 'coarse', key: '5-coarse', name: '큰 덩어리', score: { ...coarse, palette: palT.map((p) => ({ rgb: p.rgb, name: colorName(...p.rgb), shareTarget: fmt(p.shareT, 3), shareResult: fmt(p.shareR, 3), nearestResultDE: fmt(p.nearestResultDE, 2) })) },
-      sev: [sevMax(coarse.blurDeltaEMean, LT.coarse.maxBlurDeltaE), sevMax(coarse.blurDeltaEP95, LT.coarse.maxBlurDeltaEP95), sevMax(coarse.paletteShareTV, LT.coarse.maxPaletteShareTV), sevMax(coarse.paletteMatchDE, LT.coarse.maxPaletteMatchDE)], hints: coarseHints, legend: '밝을수록 큰 덩어리 ΔE가 큼 / 아래 띠: 위=타겟 팔레트, 아래=결과 면적' },
+      sev: [sevMax(coarse.blurDeltaEMean, LT.coarse.maxBlurDeltaE), sevMax(coarse.blurDeltaEP95, LT.coarse.maxBlurDeltaEP95), sevMax(coarse.paletteShareTV, LT.coarse.maxPaletteShareTV), sevMax(coarse.paletteMatchDE, LT.coarse.maxPaletteMatchDE)] },
   ];
-  for (const l of layerDefs) { l.severity = Math.max(...l.sev); l.pass = l.severity <= 1; if (l.pass) l.hints = [`${l.name} 층은 기준 안이에요 (기준 대비 ${fmt(l.severity, 2)}배).`]; }
+  for (const l of layerDefs) { l.severity = Math.max(...l.sev); l.pass = l.severity <= 1; }
   const ranked = [...layerDefs].sort((a, b) => b.severity - a.severity);
-
-  const priorities = [];
-  ranked.filter((l) => !l.pass).forEach((l, i) => priorities.push(`${i + 1}순위 ${l.name} 층(기준 대비 ${fmt(l.severity, 1)}배): ${l.hints[0]}`));
-  worst.forEach((cl) => priorities.push(`나쁜 구역: ${cellName(cl)} ΔE ${fmt(cl.deltaE, 1)} — 주원인 ${{ brightness: '밝기', hue: '색조', edges: '윤곽', sharpness: '선명도' }[cl.dominant]}.`));
 
   out.metrics = metrics;
   out.layerDefs = layerDefs;
   out.ranked = ranked.map((l) => l.id);
-  out.priorities = priorities;
   out.cells = cells;
   out.worstCells = worst.map((c) => ({ row: c.row, col: c.col, deltaE: fmt(c.deltaE, 2), dominant: c.dominant }));
   out.edgeParams = { hi: fmt(hi, 4), lo: fmt(lo, 4) };

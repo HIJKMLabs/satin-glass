@@ -1,9 +1,9 @@
 # Trusted half. Runs from the default branch with a write token and NEVER executes PR code.
 # The PR artifact is treated as untrusted data: scripts/comment.mjs (from the default branch) validates the PNGs,
-# re-reads the numbers and sanitizes the hint text before anything is published or commented.
+# re-reads the numbers before anything is published or commented.
 #
 # Every push gets a NEW comment (never edited): commit sha, attempt number, per-layer scores,
-# change vs the previous attempt, report summary and the contact sheet.
+# change vs the previous attempt, score tables and the contact sheet.
 # Images are APPEND-ONLY on the `pr-previews` branch under pr-<n>/<sha7>/ (never overwritten, never deleted,
 # no force push). Links in comments point at the pr-previews commit sha, so they stay fixed.
 name: comment

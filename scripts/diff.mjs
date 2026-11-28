@@ -70,13 +70,9 @@ const pass = gates.every((g) => g.pass);
 for (const [name, png] of Object.entries(images)) fs.writeFileSync(path.join(layersDir, `${name}.png`), PNG.sync.write(png));
 
 const layers = A.layerDefs.map((l) => ({
-  id: l.id, name: l.name, image: `layers/${l.key}.png`, legend: l.legend,
-  score: l.score, severity: +l.severity.toFixed(3), pass: l.pass, hints: l.hints,
+  id: l.id, name: l.name, image: `layers/${l.key}.png`,
+  score: l.score, severity: +l.severity.toFixed(3), pass: l.pass,
 }));
-const hints = [
-  ...(pass ? [] : A.priorities),
-  ...A.ranked.map((id) => layers.find((l) => l.id === id)).filter((l) => !l.pass).flatMap((l) => l.hints.map((h) => `[${l.name}] ${h}`)),
-];
 const round = (v) => (typeof v === 'number' ? +v.toFixed(3) : v);
 const summary = {
   pass,
@@ -84,13 +80,10 @@ const summary = {
   gates,
   metrics: Object.fromEntries(Object.entries({ ...M, pixelmatchPercent: pmPct }).map(([k, v]) => [k, round(v)])),
   layers,
-  priority: pass ? [] : A.ranked.filter((id) => !layers.find((l) => l.id === id).pass),
-  priorities: pass ? [] : A.priorities,
   grid: {
     rows: cfg.params.grid.rows, cols: cfg.params.grid.cols, image: 'layers/6-grid.png', worst: A.worstCells,
     cells: A.cells.map((c) => ({ row: c.row, col: c.col, deltaE: round(c.deltaE), absDL: round(c.absDL), deltaAB: round(c.deltaAB), edgeMismatch: round(c.edgeMismatch), sharpRatio: round(c.sharpRatio), target: c.targetRgb, result: c.resultRgb, dominant: c.dominant })),
   },
-  hints,
   contactSheet: 'contact-sheet.png', report: 'report.md', edgeParams: A.edgeParams,
 };
 
@@ -101,11 +94,6 @@ L.push(`# 새틴 글래스 diff 리포트 — ${pass ? '✅ PASS' : '❌ FAIL'}`
 L.push('## 게이트 (모두 만족해야 통과)', '', '| 게이트 | 값 | 기준 | 결과 |', '|---|---|---|---|');
 for (const g of gates) L.push(`| ${g.label} | ${f(g.value, 3)} | ${g.op} ${g.limit} | ${g.pass ? 'PASS' : 'FAIL'} |`);
 L.push('');
-if (!pass) {
-  L.push('## 고칠 순서 (가장 나쁜 층·구역부터)', '');
-  A.priorities.forEach((p) => L.push(`- ${p}`));
-  L.push('');
-}
 L.push('## 층별 결과', '', '| 층 | 기준 대비 | 판정 | 핵심 점수 |', '|---|---|---|---|');
 const keyScore = {
   edges: (s) => `에지 IoU ${f(s.edgeIoU)}, 재현율 ${f(s.recall)}, 정밀도 ${f(s.precision)}`,
@@ -116,17 +104,15 @@ const keyScore = {
 };
 layers.forEach((l, i) => L.push(`| ${i + 1}. ${l.name} | ${f(l.severity)}x | ${l.pass ? 'PASS' : 'FAIL'} | ${keyScore[l.id](l.score)} |`));
 L.push('');
-A.ranked.map((id) => layers.find((l) => l.id === id)).forEach((l) => {
-  L.push(`### ${layers.indexOf(l) + 1}. ${l.name} 층 — ${l.pass ? 'PASS' : 'FAIL'} (기준 대비 ${f(l.severity)}x)`, '', `![${l.name}](${l.image})`, '', `범례: ${l.legend}`, '');
-  l.hints.forEach((h) => L.push(`- ${h}`));
-  L.push('');
+layers.forEach((l, i) => {
+  L.push(`### ${i + 1}. ${l.name} — ${l.pass ? 'PASS' : 'FAIL'} (${f(l.severity)}x)`, '', `![${l.name}](${l.image})`, '');
 });
-L.push('## 10행 x 8열 구역 ΔE (숫자가 클수록 나빠요)', '', '![grid](layers/6-grid.png)', '', '| 행\\열 | ' + Array.from({ length: cfg.params.grid.cols }, (_, i) => i + 1).join(' | ') + ' |', '|---|' + '---|'.repeat(cfg.params.grid.cols));
+L.push('## 10행 x 8열 구역 ΔE', '', '![grid](layers/6-grid.png)', '', '| 행\\열 | ' + Array.from({ length: cfg.params.grid.cols }, (_, i) => i + 1).join(' | ') + ' |', '|---|' + '---|'.repeat(cfg.params.grid.cols));
 for (let r = 1; r <= cfg.params.grid.rows; r++) {
   const row = A.cells.filter((c) => c.row === r).map((c) => (A.worstCells.some((w) => w.row === c.row && w.col === c.col) ? `**${f(c.deltaE, 1)}**` : f(c.deltaE, 1)));
   L.push(`| ${r} | ${row.join(' | ')} |`);
 }
-L.push('', '굵은 숫자 = 가장 나쁜 3개 구역. 자세한 값은 `summary.json`의 `grid.cells`.', '', '![contact sheet](contact-sheet.png)', '');
+L.push('', '![contact sheet](contact-sheet.png)', '');
 fs.writeFileSync(path.join(out, 'report.md'), L.join('\n'));
 
 // ---- contact sheet (one page via the same Chromium) ----
@@ -155,5 +141,4 @@ fs.unlinkSync(path.join(out, '_sheet.html'));
 
 fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify(summary, null, 2));
 console.log(`diff: ${pass ? 'PASS' : 'FAIL'} | ` + gates.map((g) => `${g.id} ${g.value}${g.pass ? '' : ' (NG, ' + g.op + ' ' + g.limit + ')'}`).join(' | '));
-if (!pass) console.log(A.priorities.join('\n'));
 process.exit(pass ? 0 : 1);
