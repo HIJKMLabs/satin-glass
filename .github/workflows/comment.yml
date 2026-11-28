@@ -1,6 +1,11 @@
-# Trusted half. Runs from the default branch with a write token, but NEVER checks out or
-# executes PR code. It only reads PNGs + a number from the artifact, validates them,
-# publishes them on the `pr-previews` branch and posts/updates one PR comment.
+# Trusted half. Runs from the default branch with a write token and NEVER executes PR code.
+# The PR artifact is treated as untrusted data: scripts/comment.mjs (from the default branch) validates the PNGs,
+# re-reads the numbers before anything is published or commented.
+#
+# Every push gets a NEW comment (never edited): commit sha, attempt number, per-layer scores,
+# change vs the previous attempt, score tables and the contact sheet.
+# Images are APPEND-ONLY on the `pr-previews` branch under pr-<n>/<sha7>/ (never overwritten, never deleted,
+# no force push). Links in comments point at the pr-previews commit sha, so they stay fixed.
 name: comment
 on:
   workflow_run:
@@ -15,6 +20,11 @@ jobs:
     if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4          # default branch = trusted code (scripts/comment.mjs)
+        with:
+          path: trusted
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - name: Download artifact
         uses: actions/download-artifact@v4
         with:
@@ -22,7 +32,7 @@ jobs:
           path: art
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      - name: Validate and publish
+      - name: Publish (append-only) and comment (new comment per push)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -31,30 +41,38 @@ jobs:
           set -euo pipefail
           PR=$(tr -dc '0-9' < art/pr_number.txt)
           [ -n "$PR" ] || { echo "no PR number"; exit 1; }
-          for f in target result diff; do
-            file --mime-type "art/$f.png" | grep -q 'image/png' || { echo "bad $f.png"; exit 1; }
-          done
-          PCT=$(jq -r '.diffPercent' art/summary.json | tr -dc '0-9.')
-          PASS=$(jq -r '.pass' art/summary.json | tr -dc 'a-z')
-          DIR="pr-$PR/${SHA:0:7}"
+          SHA7="${SHA:0:7}"
+          MARK="<!-- satin-glass-diff sha=${SHA7} -->"
+
+          # Re-run of the same commit: already commented -> do nothing (no duplicates, no edits).
+          BODIES=$(gh api "repos/${REPO}/issues/${PR}/comments" --paginate --jq '.[].body')
+          if grep -qF "$MARK" <<< "$BODIES"; then
+            echo "comment for ${SHA7} already exists, skipping"; exit 0
+          fi
+
           git config --global user.name "github-actions"
           git config --global user.email "actions@users.noreply.github.com"
-          git clone --depth 1 --branch pr-previews "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" pv 2>/dev/null \
-            || { mkdir pv && cd pv && git init -q -b pr-previews && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" && cd ..; }
-          mkdir -p "pv/$DIR"
-          cp art/target.png art/result.png art/diff.png "pv/$DIR/"
-          cd pv && git add . && git commit -qm "preview pr-$PR ${SHA:0:7}" && git push -q origin pr-previews && cd ..
-          RAW="https://raw.githubusercontent.com/${REPO}/pr-previews/${DIR}"
-          if [ "$PASS" = "true" ]; then S="PASS"; else S="FAIL"; fi
-          {
-            echo "<!-- satin-glass-diff -->"
-            echo "### Pixel diff: **${PCT}%** (limit 2%) - ${S}"
-            echo "commit \`${SHA:0:7}\`"
-            echo
-            echo "| target | result | diff |"
-            echo "|---|---|---|"
-            echo "| <img src=\"${RAW}/target.png\" width=\"240\"> | <img src=\"${RAW}/result.png\" width=\"240\"> | <img src=\"${RAW}/diff.png\" width=\"240\"> |"
-          } > comment.md
-          ID=$(gh api "repos/${REPO}/issues/${PR}/comments" --paginate --jq '.[] | select(.body | startswith("<!-- satin-glass-diff -->")) | .id' | head -1)
-          if [ -n "$ID" ]; then gh api -X PATCH "repos/${REPO}/issues/comments/${ID}" -F body=@comment.md >/dev/null
-          else gh api -X POST "repos/${REPO}/issues/${PR}/comments" -F body=@comment.md >/dev/null; fi
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git clone --branch pr-previews "$REMOTE" pv 2>/dev/null \
+            || { mkdir pv && git -C pv init -q -b pr-previews && git -C pv remote add origin "$REMOTE"; }
+
+          # Stage into pr-<n>/<sha7>/. Refuses (exit 3) if that dir already exists: never overwrite.
+          set +e
+          node trusted/scripts/comment.mjs stage --art art --pv pv --pr "$PR" --sha "$SHA"
+          RC=$?
+          set -e
+          if [ "$RC" -ne 0 ] && [ "$RC" -ne 3 ]; then exit "$RC"; fi
+
+          if [ "$RC" -eq 0 ]; then
+            git -C pv add "pr-${PR}/${SHA7}"
+            git -C pv commit -qm "preview pr-${PR} ${SHA7}"
+            for i in 1 2 3 4 5; do          # plain push, retry after rebase if another run pushed first (never force)
+              git -C pv push -q origin pr-previews && break
+              [ "$i" -eq 5 ] && { echo "push failed"; exit 1; }
+              git -C pv pull -q --rebase origin pr-previews
+            done
+          fi
+          PVSHA=$(git -C pv rev-parse HEAD)
+
+          node trusted/scripts/comment.mjs body --pv pv --pr "$PR" --sha "$SHA" --repo "$REPO" --pvsha "$PVSHA" --out comment.md
+          gh api -X POST "repos/${REPO}/issues/${PR}/comments" -F body=@comment.md >/dev/null
