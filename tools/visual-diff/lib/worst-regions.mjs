@@ -69,10 +69,11 @@ export function pickWorstRegions(maskT, maskR, tRGBA, rRGBA, w, h, opts = {}) {
       const sil = boxMean(silhouetteErr, w, h, x0, y0, tile, tile);
       const silMax = maxInBox(silhouetteErr, w, h, x0, y0, tile, tile);
       const inn = boxMean(interiorErr, w, h, x0, y0, tile, tile);
-      const kind = silMax > 0.5 ? 'silhouette' : 'interior';
+      const kind = silMax > 0.5 && sil > 0.15 ? 'silhouette' : 'interior';
       // Weight silhouette higher — poteto: fix silhouette first
-      const score = kind === 'silhouette' ? sil * 8 + silMax * 2 + inn * 0.02 : inn * 0.15;
-      if (score <= 0.05) continue;
+      const score = kind === 'silhouette' ? sil * 10 + silMax * 1.5 + inn * 0.02 : inn * 0.15;
+      if (score <= 0.08) continue;
+      if (kind === 'silhouette' && sil < 0.4) continue; // ignore single-pixel spikes
       candidates.push({
         x: x0, y: y0, w: tile, h: tile,
         kind,

@@ -97,6 +97,35 @@ export function largestComponent(mask, w, h) {
   return out;
 }
 
+/** Fill BG holes that are not connected to the image border (keep outer silhouette). */
+export function fillHoles(mask, w, h) {
+  const N = w * h;
+  const exterior = new Uint8Array(N);
+  const qx = new Int32Array(N), qy = new Int32Array(N);
+  let head = 0, tail = 0;
+  const enqueue = (x, y) => {
+    const i = y * w + x;
+    if (mask[i] || exterior[i]) return;
+    exterior[i] = 1;
+    qx[tail] = x; qy[tail] = y; tail++;
+  };
+  for (let x = 0; x < w; x++) { enqueue(x, 0); enqueue(x, h - 1); }
+  for (let y = 0; y < h; y++) { enqueue(0, y); enqueue(w - 1, y); }
+  while (head < tail) {
+    const x = qx[head], y = qy[head]; head++;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      enqueue(nx, ny);
+    }
+  }
+  const out = new Uint8Array(N);
+  for (let i = 0; i < N; i++) out[i] = (!exterior[i] || mask[i]) ? 1 : 0;
+  // only fill: if was exterior-bg stay 0; if interior-bg → 1; if mask → 1
+  for (let i = 0; i < N; i++) out[i] = mask[i] || !exterior[i] ? 1 : 0;
+  return out;
+}
+
 /**
  * Estimate foreground mask without hardcoded object coords.
  * @returns {{ mask: Uint8Array, bg: number[], thr: number }}
@@ -106,23 +135,34 @@ export function foregroundMask(rgba, w, h, opts = {}) {
   const morphR = opts.morphR ?? 2;
   const bg = sampleBorderRgb(rgba, w, h, border);
   const dist = new Float32Array(w * h);
+  const borderDists = [];
   const interior = [];
-  for (let y = border; y < h - border; y++) {
-    for (let x = border; x < w - border; x++) {
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
       const i = y * w + x;
       dist[i] = distBg(rgba, i * 4, bg);
-      interior.push(dist[i]);
+      const onBorder = y < border || y >= h - border || x < border || x >= w - border;
+      if (onBorder) borderDists.push(dist[i]);
+      else interior.push(dist[i]);
     }
   }
-  // Adaptive threshold: mid of border-ish vs high-contrast interior.
-  const p15 = percentile(interior, 15);
+  // Adaptive threshold: sit above border noise; prefer harder object core over soft halos.
+  const borderP95 = percentile(borderDists, 95);
+  const p45 = percentile(interior, 45);
   const p70 = percentile(interior, 70);
-  let thr = opts.threshold ?? (p15 + p70) * 0.5;
-  thr = Math.max(opts.minThr ?? 12, thr);
+  let thr = opts.threshold ?? Math.max(opts.minThr ?? 18, borderP95 + 12, p45 * 0.85, (p45 + p70) * 0.38);
+  thr = Math.max(opts.minThr ?? 18, thr);
 
   let mask = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) mask[i] = dist[i] >= thr ? 1 : 0;
   mask = openClose(mask, w, h, morphR);
+  mask = fillHoles(mask, w, h);
+  mask = largestComponent(mask, w, h);
+  // Peel soft outer glow so Chamfer tracks the hard silhouette, not bloom.
+  const shrink = opts.shrinkPx ?? 2;
+  if (shrink > 0) mask = erode(mask, w, h, shrink);
+  // restore approximate size with lighter dilate so we don't bias radius low
+  if (shrink > 0) mask = dilate(mask, w, h, Math.max(1, shrink - 1));
   mask = largestComponent(mask, w, h);
 
   // If mask is tiny (failed), fall back to gray distance from border mean gray.
@@ -140,6 +180,7 @@ export function foregroundMask(rgba, w, h, opts = {}) {
     mask = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) mask[i] = Math.abs(g[i] - bgG) >= thr ? 1 : 0;
     mask = openClose(mask, w, h, morphR);
+    mask = fillHoles(mask, w, h);
     mask = largestComponent(mask, w, h);
   }
 
