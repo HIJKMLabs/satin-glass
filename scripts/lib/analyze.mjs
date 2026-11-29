@@ -38,10 +38,11 @@ export function analyze(tRGBA, rRGBA, W, H, cfg) {
   const gT = gray(tc), gR = gray(rc);
 
   // ---- gate metrics ----
+  const bigDelta = (cfg.informational?.bigDiff ?? cfg.gates.bigDiff).channelDelta;
   const dE = new Float32Array(N); let big = 0;
   for (let i = 0; i < N; i++) {
     dE[i] = de2000(labT.L[i], labT.a[i], labT.b[i], labR.L[i], labR.a[i], labR.b[i]);
-    if (Math.max(Math.abs(tc[0][i] - rc[0][i]), Math.abs(tc[1][i] - rc[1][i]), Math.abs(tc[2][i] - rc[2][i])) > cfg.gates.bigDiff.channelDelta) big++;
+    if (Math.max(Math.abs(tc[0][i] - rc[0][i]), Math.abs(tc[1][i] - rc[1][i]), Math.abs(tc[2][i] - rc[2][i])) > bigDelta) big++;
   }
   const ssimOf = (sigma) => [0, 1, 2].reduce((s, c) => s + ssimChannel(sigma ? gaussBlur(tc[c], W, H, sigma) : tc[c], sigma ? gaussBlur(rc[c], W, H, sigma) : rc[c], W, H), 0) / 3;
   const metrics = {

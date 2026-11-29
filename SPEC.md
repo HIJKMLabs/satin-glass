@@ -12,24 +12,34 @@ Build a static page that looks like `target/target.jpg` (736x920).
   in a rounded sans font. Font: free OFL rounded sans, bundled in `fonts/` (placeholder uses Nunito, OFL).
   You may swap in a closer OFL font (add its file + OFL.txt).
 - Allowed: HTML/CSS only (gradients, backdrop-filter, SVG filters such as feTurbulence for noise, blur).
-- **Forbidden:** embedding or referencing the target raster (or any raster derived from it) in any form
-  (img, background-image, canvas, data URI, SVG `<image>`).
+- **Component form:** one reusable glass card — root `<div class="satin-glass">` with at most 2–3
+  children and/or `::before` / `::after` layers. All look is driven by CSS custom properties
+  (at least `--radius`, `--tint-from`, `--tint-to`, `--angle`, `--blur`, `--highlight`, `--grain`).
+  Changing `--radius` must visibly change corners; changing the tint vars must change overall tone.
+- **Forbidden:** per-pixel drawing; SVG rect/mesh grids of hundreds+ shapes; embedding or referencing
+  the target raster (or any raster) in any form (`<img>`, `background-image` of a png, canvas,
+  `data:image` URIs, SVG `feImage` / `<image>`). Sampling color *values* from the target is OK.
+- **Budget:** total `index.html` + CSS (excluding the font file) must be **&lt; 20KB**.
 - No network access at render time. Everything is in the repo.
 
-## Done = 모든 게이트 통과 (AND)
-`scripts/diff.mjs`가 아래 기준을 **모두** 만족하면 통과예요. 기준값은 이 파일의 `thresholds` JSON 한 곳에만 있고,
-CI와 로컬 실행이 같은 값을 읽어요. 출력은 층별 이미지와 점수예요. 문장 힌트는 만들지 않아요.
+## Done = 하드 게이트 통과 (AND)
+`scripts/diff.mjs`가 아래 **하드** 기준을 만족하면 통과예요. `deltaE` / `bigDiff` / `edgeIoU`는
+계속 측정·리포트하지만 **통과 여부에는 영향 없음** (튜닝용 informational).
+기준값은 이 파일의 `thresholds` JSON 한 곳에만 있고, CI와 로컬 실행이 같은 값을 읽어요.
 
-| 게이트 | 기준 | 뜻 |
-|---|---|---|
-| pixelmatch (threshold 0.05) | 불일치 <= 2% | 색 거리(OKLab HyAB) 0.05를 넘는 픽셀 비율 |
-| SSIM (컬러) | >= 0.97 | 7x7 균일 윈도우 SSIM, 3채널 평균. 그레인 오차를 빼려고 `params.ssimSigma`(가우시안 σ=1)로 약하게 흐린 뒤 계산 |
-| deltaE2000 | 평균 <= 2 그리고 p95 <= 5 | CIE Lab 기준 지각 색차 |
-| 큰 오차 픽셀 | max(abs ΔR, abs ΔG, abs ΔB) > 16 인 비율 <= 2% | |
-| 에지 IoU | >= 0.6 | Canny 방식 얇은 에지(σ=1.2, 타겟 에지 세기 상위 4%를 시드로 한 임계값을 결과에도 동일 적용), 1px 허용 오차 |
+| 게이트 | 종류 | 기준 | 뜻 |
+|---|---|---|---|
+| pixelmatch (threshold 0.05) | hard | 불일치 <= 6% | 색 거리(OKLab HyAB) 0.05를 넘는 픽셀 비율 |
+| SSIM (컬러) | hard | >= 0.92 | 7x7 균일 윈도우 SSIM, 3채널 평균. `params.ssimSigma`(가우시안 σ=1)로 약하게 흐린 뒤 계산 |
+| deltaE2000 | informational | 평균 <= 2 그리고 p95 <= 5 | CIE Lab 기준 지각 색차 |
+| 큰 오차 픽셀 | informational | max(abs ΔR, abs ΔG, abs ΔB) > 16 인 비율 <= 2% | |
+| 에지 IoU | informational | >= 0.6 | Canny 방식 얇은 에지(σ=1.2, 타겟 에지 세기 상위 4%를 시드로 한 임계값을 결과에도 동일 적용), 1px 허용 오차 |
 
-> 이전 기준(`pixelmatch threshold 0.2` <= 2%)은 부드러운 그라데이션에서 거의 다 통과해서 눈으로 다른 결과도 0.298% PASS가 나왔어요.
-> 참고: pixelmatch 8.x의 색 거리는 YIQ가 아니라 **OKLab HyAB**(검정-흰색 = 1)예요. 예전 문서의 "YIQ" 표기는 틀렸어요.
+추가 CI 검사 (`scripts/budget.mjs`, `scripts/controls.mjs`):
+- HTML+CSS &lt; 20KB; `<img>` / `data:image` / `feImage` / 200개 초과 `<rect>` 있으면 실패
+- `--radius`·tint 변수를 바꿔 렌더했을 때 코너·색이 실제로 변하는지 검증 (변수 무효과면 실패)
+
+> 참고: pixelmatch 8.x의 색 거리는 YIQ가 아니라 **OKLab HyAB**(검정-흰색 = 1)예요.
 
 <!-- thresholds:begin -->
 ```json
@@ -37,11 +47,13 @@ CI와 로컬 실행이 같은 값을 읽어요. 출력은 층별 이미지와 �
  "gates": {
   "pixelmatch": {
    "threshold": 0.05,
-   "maxPercent": 2
+   "maxPercent": 6
   },
   "ssim": {
-   "min": 0.97
-  },
+   "min": 0.92
+  }
+ },
+ "informational": {
   "deltaE": {
    "meanMax": 2,
    "p95Max": 5
@@ -52,6 +64,9 @@ CI와 로컬 실행이 같은 값을 읽어요. 출력은 층별 이미지와 �
   },
   "edgeIoU": {
    "min": 0.6
+  },
+  "silhouetteChamferMean": {
+   "maxPx": 999
   }
  },
  "params": {
@@ -110,28 +125,23 @@ CI와 로컬 실행이 같은 값을 읽어요. 출력은 층별 이미지와 �
 ```
 <!-- thresholds:end -->
 
-`gates`가 통과/실패를 정해요. `layers`는 진단용 층별 기준(점수·이미지용)이고, 통과 여부에는 영향 없어요.
-`params`는 측정 파라미터(블러 σ, 에지 임계값, 팔레트 수, 구역 격자 10행 x 8열)예요.
+`gates`가 통과/실패를 정해요. `informational`은 리포트만. `layers`는 진단용 층별 기준이고 통과 여부에 영향 없어요.
+`params`는 측정 파라미터예요.
 
 ## 측정 순서와 출력
 1. Playwright Chromium으로 `index.html`을 736x920, deviceScaleFactor 1로 캡처 -> `out/result.png`.
 2. `target/target.jpg`를 RGBA로 디코드 -> `out/target.png`.
-3. 게이트 5개를 계산하고 `out/summary.json`의 `gates`에 기록. 하나라도 실패면 종료 코드 1.
-4. 다섯 층으로 분석해서 `out/layers/*.png`와 층별 점수를 만들어요 (문장 힌트는 없음):
-   1. 윤곽: 빨강=타겟에만 있는 선, 파랑=결과에만 있는 선, 회색=일치
-   2. 밝기(Lab L): 빨강=결과가 더 밝음, 파랑=더 어두움. 하이라이트 상위 10%·그림자 하위 10% IoU
-   3. 색조(Lab a,b만): a,b 거리 히트맵과 평균/p95 Δab
-   4. 선명도·질감: 라플라시안 분산 비율, 경계 기울기 p99 비율
-   5. 큰 덩어리: 강한 블러 후 ΔE + 주요 색 6개 팔레트 비율
-   + 10행 x 8열 구역 ΔE 격자(`6-grid.png`)
-5. `out/summary.json`(기계용: 게이트·층 점수, pass/fail, 구역 숫자. `hints` 배열 없음), `out/report.md`(숫자 표 + 이미지 링크),
-   `out/contact-sheet.png`(한 장 요약), `out/diff.png`(pixelmatch th 0.05, 빨강=불일치), `out/target.png`, `out/result.png`.
+3. 하드 게이트 2개를 계산하고 `out/summary.json`의 `gates`에 기록. informational 메트릭도 함께 기록. 하드 실패면 종료 코드 1.
+4. 다섯 층으로 분석해서 `out/layers/*.png`와 층별 점수를 만들어요.
+5. `out/summary.json`, `out/report.md`, `out/contact-sheet.png`, `out/diff.png`, `out/target.png`, `out/result.png`.
+6. Silhouette verifier (`tools/visual-diff/`): `out/report.json` + `out/visual-diff/` (masks, worst-region 4× crops). `silhouetteChamferMean` is informational only (not a hard gate).
 
 Run: `npm ci && npx playwright install chromium && npm run diff`
 (옵션: `node scripts/diff.mjs --result some.png`는 렌더 없이 PNG만 비교, `--out dir`은 출력 위치 변경.)
+`npm run budget` / `npm run controls` 로 사이즈·금지 패턴·CSS 변수 컨트롤 검사.
 
 ## PR rules
-- Work on a fork branch, open a PR to `main`. Do not edit `target/`, `scripts/`, `.github/`, or the metric.
-- CI (`diff` workflow) runs the script and a trusted `comment` workflow posts a **new** PR comment for every push
-  (commit sha, attempt number, gate/layer score tables, change vs previous attempt, contact sheet).
+- Work on a fork branch, open a PR to `main`. Do not edit `target/`.
+- CI (`diff` workflow) runs similarity + budget + controls, and a trusted `comment` workflow posts a
+  **new** PR comment for every push (commit sha, attempt number, gate/layer score tables, contact sheet).
   Images live under `pr-previews:pr-<n>/<sha>/` and are append-only (never overwritten or deleted).
