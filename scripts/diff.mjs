@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { analyze } from './lib/analyze.mjs';
+import { compareVisual } from '../tools/visual-diff/index.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : null; };
@@ -66,12 +67,48 @@ const gates = [
   mark({ id: 'pixelmatch', label: `pixelmatch th ${G.pixelmatch.threshold} 불일치 %`, value: pmPct, op: '<=', limit: G.pixelmatch.maxPercent }, true),
   mark({ id: 'ssim', label: 'SSIM(컬러)', value: M.ssim, op: '>=', limit: G.ssim.min }, true),
 ];
+// ---- silhouette / interior / worst-region verifier (informational; reusable tool) ----
+const vdDir = path.join(out, 'visual-diff');
+const visual = compareVisual(
+  { width: W, height: H, data: target.data },
+  { width: W, height: H, data: resultPng.data },
+  { outDir: vdDir, writeImages: true, topK: 4, tile: 96 },
+);
+// Also publish machine-readable report at out/report.json (Task A contract)
+fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(visual, null, 2));
+
 const info = (I.deltaE && I.bigDiff && I.edgeIoU) ? [
   mark({ id: 'deltaEMean', label: 'deltaE2000 평균', value: M.deltaEMean, op: '<=', limit: I.deltaE.meanMax }, false),
   mark({ id: 'deltaEP95', label: 'deltaE2000 p95', value: M.deltaEP95, op: '<=', limit: I.deltaE.p95Max }, false),
   mark({ id: 'bigDiff', label: `ΔRGB ${I.bigDiff.channelDelta} 초과 픽셀 %`, value: M.bigDiffPercent, op: '<=', limit: I.bigDiff.maxPercent }, false),
   mark({ id: 'edgeIoU', label: '에지 IoU', value: M.edgeIoU, op: '>=', limit: I.edgeIoU.min }, false),
 ] : [];
+// New informational metric (not a gate): silhouette Chamfer mean
+info.push(mark({
+  id: 'silhouetteChamferMean',
+  label: '실루엣 Chamfer 평균(px)',
+  value: visual.silhouette.chamferMeanPx,
+  op: '<=',
+  limit: (I.silhouetteChamferMean && I.silhouetteChamferMean.maxPx) || 999,
+}, false));
+info.push({
+  id: 'silhouetteIoU',
+  label: '실루엣 IoU',
+  hard: false,
+  pass: true,
+  value: visual.silhouette.iou,
+  op: '>=',
+  limit: null,
+});
+info.push({
+  id: 'interiorEdgeIoU',
+  label: '내부 에지 IoU',
+  hard: false,
+  pass: true,
+  value: visual.interior.edgeIoU,
+  op: '>=',
+  limit: null,
+});
 const allReported = [...gates, ...info];
 const pass = gates.every((g) => g.pass);
 
@@ -88,7 +125,19 @@ const summary = {
   gates: allReported,
   hardGates: gates,
   informational: info,
-  metrics: Object.fromEntries(Object.entries({ ...M, pixelmatchPercent: pmPct }).map(([k, v]) => [k, round(v)])),
+  metrics: Object.fromEntries(Object.entries({
+    ...M,
+    pixelmatchPercent: pmPct,
+    silhouetteIoU: visual.silhouette.iou,
+    silhouetteChamferMean: visual.silhouette.chamferMeanPx,
+    silhouetteChamferP95: visual.silhouette.chamferP95Px,
+    interiorEdgeIoU: visual.interior.edgeIoU,
+  }).map(([k, v]) => [k, round(v)])),
+  silhouette: visual.silhouette,
+  interior: visual.interior,
+  worstRegions: visual.worstRegions,
+  visualDiff: 'visual-diff/',
+  reportJson: 'report.json',
   layers,
   grid: {
     rows: cfg.params.grid.rows, cols: cfg.params.grid.cols, image: 'layers/6-grid.png', worst: A.worstCells,
@@ -127,27 +176,49 @@ for (let r = 1; r <= cfg.params.grid.rows; r++) {
   const row = A.cells.filter((c) => c.row === r).map((c) => (A.worstCells.some((w) => w.row === c.row && w.col === c.col) ? `**${f(c.deltaE, 1)}**` : f(c.deltaE, 1)));
   L.push(`| ${r} | ${row.join(' | ')} |`);
 }
+L.push('', '## Silhouette / interior (informational)', '', `| silhouette IoU | ${f(visual.silhouette.iou, 3)} |`, `| Chamfer mean px | ${f(visual.silhouette.chamferMeanPx, 2)} |`, `| Chamfer p95 px | ${f(visual.silhouette.chamferP95Px, 2)} |`, `| interior edge IoU | ${f(visual.interior.edgeIoU, 3)} |`, '');
+L.push('| sector | signed offset px | direction |', '|---|---:|---|');
+for (const [k, v] of Object.entries(visual.silhouette.sectors)) {
+  L.push(`| ${k} | ${v.signedOffsetPx ?? '—'} | ${v.direction ?? '—'} |`);
+}
+L.push('', '## Worst regions', '');
+for (const r of visual.worstRegions) {
+  L.push(`- **#${r.id} ${r.kind}** score ${r.score} bbox (${r.bbox.x},${r.bbox.y}) — ${r.label}`);
+  L.push(`  ![worst ${r.id}](visual-diff/${r.image})`, '');
+}
 L.push('', '![contact sheet](contact-sheet.png)', '');
 fs.writeFileSync(path.join(out, 'report.md'), L.join('\n'));
 
 // ---- contact sheet (one page via the same Chromium) ----
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const tile = (title, src, tag) => `<figure><div class="cap">${esc(title)}${tag ? ` <b class="${tag}">${tag.toUpperCase()}</b>` : ''}</div><img src="${src}"></figure>`;
+const tile = (title, src, tag, tall) => `<figure class="${tall ? 'tall' : ''}"><div class="cap">${esc(title)}${tag ? ` <b class="${tag}">${tag.toUpperCase()}</b>` : ''}</div><img src="${src}"></figure>`;
 const short = { edges: 'EDGES', brightness: 'BRIGHTNESS', hue: 'HUE', sharpness: 'SHARPNESS', coarse: 'COARSE' };
 const scoreTxt = { edges: (s) => `IoU ${f(s.edgeIoU)}`, brightness: (s) => `dL ${f(s.meanAbsL)} hiIoU ${f(s.highlightIoU)}`, hue: (s) => `dab ${f(s.meanDeltaAB)}`, sharpness: (s) => `lap x${f(s.lapVarRatio)}`, coarse: (s) => `dE ${f(s.blurDeltaEMean)}` };
 const ltile = (l, i) => tile(`${i + 1} ${short[l.id]} ${scoreTxt[l.id](l.score)}`, l.image, l.pass ? 'pass' : 'fail');
+const worstTiles = visual.worstRegions.map((r) =>
+  tile(r.label, `visual-diff/${r.image}`, r.kind === 'silhouette' ? 'fail' : null, true)).join('');
+const sectorLine = Object.entries(visual.silhouette.sectors)
+  .map(([k, v]) => `${k}:${v.signedOffsetPx == null ? '—' : ((v.signedOffsetPx > 0 ? '+' : '') + v.signedOffsetPx)}`)
+  .join(' ');
 const html = `<!doctype html><meta charset="utf-8"><style>
 body{margin:0;background:#1b1917;color:#eee;font:14px/1.3 "DejaVu Sans",Arial,sans-serif;padding:12px;width:1384px}
 h1{font-size:18px;margin:0 0 4px}.sub{color:#bbb;margin-bottom:10px;font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(4,328px);gap:12px}figure{margin:0}.cap{height:20px;font-size:12px;white-space:nowrap}
-img{width:328px;height:410px;display:block;border:1px solid #444}b{padding:0 4px;border-radius:3px;color:#111}.pass{background:#6fd07a}.fail{background:#ff6b5e}
+.grid{display:grid;grid-template-columns:repeat(4,328px);gap:12px}figure{margin:0}.cap{height:36px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+img{width:328px;height:410px;display:block;border:1px solid #444;object-fit:contain;background:#111}
+figure.tall img{height:220px}
+b{padding:0 4px;border-radius:3px;color:#111}.pass{background:#6fd07a}.fail{background:#ff6b5e}
+h2{font-size:14px;margin:16px 0 8px;color:#ccc}
 </style><h1>satin-glass diff - <b class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</b></h1>
-<div class="sub">${allReported.map((g) => `${g.hard === false ? '~' : ''}${g.id} ${g.value} ${g.op} ${g.limit} ${g.pass ? 'ok' : 'NG'}`).join(' | ')}</div>
+<div class="sub">${allReported.map((g) => `${g.hard === false ? '~' : ''}${g.id} ${g.value}${g.limit != null ? ` ${g.op} ${g.limit}` : ''} ${g.pass ? 'ok' : 'NG'}`).join(' | ')}</div>
+<div class="sub">silhouette IoU ${f(visual.silhouette.iou, 3)} | Chamfer mean ${f(visual.silhouette.chamferMeanPx, 2)}px p95 ${f(visual.silhouette.chamferP95Px, 2)} | interior edge IoU ${f(visual.interior.edgeIoU, 3)}</div>
+<div class="sub">sectors ${esc(sectorLine)}</div>
 <div class="grid">${tile('target', 'target.png')}${tile('result', 'result.png')}${layers.slice(0, 2).map(ltile).join('')}
-${layers.slice(2).map((l, i) => ltile(l, i + 2)).join('')}${tile('6 GRID dE per cell (cyan = worst 3)', 'layers/6-grid.png')}</div>`;
+${layers.slice(2).map((l, i) => ltile(l, i + 2)).join('')}${tile('6 GRID dE per cell (cyan = worst 3)', 'layers/6-grid.png')}</div>
+<h2>Worst regions (cyan=target outline, magenta=result) — fix silhouette first</h2>
+<div class="grid">${worstTiles}</div>`;
 fs.writeFileSync(path.join(out, '_sheet.html'), html);
 if (!browser) browser = await chromium.launch();
-const sp = await browser.newPage({ viewport: { width: 1408, height: 900 }, deviceScaleFactor: 1 });
+const sp = await browser.newPage({ viewport: { width: 1408, height: 1200 }, deviceScaleFactor: 1 });
 await sp.goto(pathToFileURL(path.join(out, '_sheet.html')).href);
 await sp.waitForTimeout(200);
 await sp.screenshot({ path: path.join(out, 'contact-sheet.png'), fullPage: true });

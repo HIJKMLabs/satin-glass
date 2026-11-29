@@ -7,6 +7,8 @@
     "budget": "node scripts/budget.mjs",
     "controls": "node scripts/controls.mjs",
     "selftest": "node scripts/selftest.mjs",
+    "visual-diff": "node tools/visual-diff/cli.mjs",
+    "visual-diff:selftest": "node tools/visual-diff/selftest.mjs",
     "optimize": "node scripts/optimize-gradients.mjs"
   },
   "dependencies": {

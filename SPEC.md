@@ -64,6 +64,9 @@ Build a static page that looks like `target/target.jpg` (736x920).
   },
   "edgeIoU": {
    "min": 0.6
+  },
+  "silhouetteChamferMean": {
+   "maxPx": 999
   }
  },
  "params": {
@@ -131,6 +134,7 @@ Build a static page that looks like `target/target.jpg` (736x920).
 3. 하드 게이트 2개를 계산하고 `out/summary.json`의 `gates`에 기록. informational 메트릭도 함께 기록. 하드 실패면 종료 코드 1.
 4. 다섯 층으로 분석해서 `out/layers/*.png`와 층별 점수를 만들어요.
 5. `out/summary.json`, `out/report.md`, `out/contact-sheet.png`, `out/diff.png`, `out/target.png`, `out/result.png`.
+6. Silhouette verifier (`tools/visual-diff/`): `out/report.json` + `out/visual-diff/` (masks, worst-region 4× crops). `silhouetteChamferMean` is informational only (not a hard gate).
 
 Run: `npm ci && npx playwright install chromium && npm run diff`
 (옵션: `node scripts/diff.mjs --result some.png`는 렌더 없이 PNG만 비교, `--out dir`은 출력 위치 변경.)
